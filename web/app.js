@@ -60,6 +60,9 @@ document.addEventListener("DOMContentLoaded", () => {
       selected.bringToBack();
     });
 
+    // Ekspos peta untuk modul dinamis (dinamis.js)
+    window.kopiMap = map;
+
     // Global Map Click -> Identify Point Coordinates (DEM & Iklim Eksak)
     map.on("click", (e) => {
       identifyPoint(e.latlng.lat, e.latlng.lng);
@@ -132,8 +135,17 @@ document.addEventListener("DOMContentLoaded", () => {
     identifyMarker.bindPopup(loadingHtml, { offset: [0, -6] }).openPopup();
 
     try {
-      const resp = await fetch(`/api/identify?lat=${lat.toFixed(5)}&lon=${lon.toFixed(5)}`);
-      const data = await resp.json();
+      let data;
+      try {
+        const resp = await fetch(`/api/identify?lat=${lat.toFixed(5)}&lon=${lon.toFixed(5)}`);
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        data = await resp.json();
+      } catch (apiErr) {
+        // Hosting statis (tanpa server.py): gunakan grid 1 km dari modul dinamis
+        if (!window.kopiIdentifyGrid) throw apiErr;
+        data = window.kopiIdentifyGrid(lat, lon);
+      }
+      const dyn = window.kopiDynInfo ? window.kopiDynInfo(lat, lon) : null;
 
       if (!data.valid) {
         identifyMarker.bindPopup(`
@@ -199,6 +211,11 @@ document.addEventListener("DOMContentLoaded", () => {
             <p class="text-[9.5px] text-slate-700 leading-tight">${data.rekomendasi}</p>
           </div>
 
+          ${dyn ? `
+          <div class="p-1.5 rounded border border-fuchsia-200 bg-fuchsia-50 mb-2 text-[10px] flex justify-between items-center">
+            <span>Periode <b>${dyn.year}</b>${dyn.type === "input" ? " (input)" : ""}: CH <b>${Number(dyn.rain).toLocaleString()} mm</b></span>
+            <span class="px-1.5 py-0.5 rounded text-white font-bold" style="background:${dyn.kelas.hex}">${dyn.kelas.kode}</span>
+          </div>` : ""}
           <div class="text-[9px] text-slate-500 flex justify-between items-center pt-1 border-t">
             <span>Lat: ${data.lat.toFixed(4)}° &bull; Lon: ${data.lon.toFixed(4)}°</span>
             <span class="font-semibold text-emerald-800">Raster 100m</span>

@@ -43,6 +43,7 @@
       overflow: hidden;
     }
     .leaflet-popup-content { margin: 0; line-height: 1.5; }
+    .dyn-raster { image-rendering: pixelated; image-rendering: crisp-edges; }
     /* Custom scrollbar */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #f1f5f9; }
@@ -156,7 +157,7 @@
     </div>
 
     <!-- Tab Bar -->
-    <div class="flex border-b border-slate-200 bg-white text-[11px] font-bold text-slate-600 shrink-0">
+    <div class="flex border-b border-slate-200 bg-white text-[10px] font-bold text-slate-600 shrink-0">
       <button class="tab-btn active flex-1 py-1.5 text-center border-b-2 border-emerald-600 text-emerald-700 bg-emerald-50/50" data-tab="tab-legend">
         Kriteria
       </button>
@@ -168,6 +169,12 @@
       </button>
       <button class="tab-btn flex-1 py-1.5 text-center border-b-2 border-transparent hover:text-emerald-600 hover:bg-slate-50" data-tab="tab-chart">
         Grafik
+      </button>
+      <button class="tab-btn flex-1 py-1.5 text-center border-b-2 border-transparent hover:text-emerald-600 hover:bg-slate-50 text-fuchsia-700" data-tab="tab-tren">
+        Tren+Input
+      </button>
+      <button class="tab-btn flex-1 py-1.5 text-center border-b-2 border-transparent hover:text-emerald-600 hover:bg-slate-50" data-tab="tab-dss">
+        DSS
       </button>
       <button class="tab-btn flex-1 py-1.5 text-center border-b-2 border-transparent hover:text-emerald-600 hover:bg-slate-50" data-tab="tab-meta">
         Metode
@@ -378,6 +385,86 @@
         </div>
       </div>
 
+      <!-- TAB TREN + INPUT PERIODE BARU (DINAMIS) -->
+      <div id="tab-tren" class="tab-pane hidden space-y-3 text-xs">
+        <div>
+          <h2 class="font-bold text-slate-800 text-sm">Tren Kesesuaian Lahan Provinsi</h2>
+          <p class="text-[10px] text-slate-500 mb-1">% luas per kelas & curah hujan rata-rata per periode. Klik titik grafik untuk pindah tahun. Tanda * = data input baru.</p>
+          <div class="h-56 bg-slate-50 p-2 rounded-lg border border-slate-200"><canvas id="chartTren"></canvas></div>
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1 gap-2">
+            <h2 class="font-bold text-slate-800 text-[11px] shrink-0">Tren per Kabupaten</h2>
+            <select id="dynKabSelect" class="flex-1 min-w-0 text-[10px] border border-slate-300 rounded px-1 py-0.5"></select>
+          </div>
+          <div class="h-44 bg-slate-50 p-2 rounded-lg border border-slate-200"><canvas id="chartKabTren"></canvas></div>
+        </div>
+
+        <div class="p-2.5 rounded-lg border-2 border-fuchsia-300 bg-fuchsia-50/60 space-y-2">
+          <h2 class="font-bold text-fuchsia-900 text-sm flex items-center gap-1">➕ Input Periode / Data Baru</h2>
+          <p class="text-[10px] text-slate-600 leading-tight">Masukkan curah hujan tahunan periode baru. Sistem menghitung ulang skor berbobot tiap sel 1 km, lalu peta, grafik tren & DSS langsung diperbarui.</p>
+          <div class="flex items-center gap-2">
+            <label class="text-[10px] font-semibold text-slate-700">Tahun</label>
+            <input id="dynInYear" type="number" class="w-20 text-[11px] border border-slate-300 rounded px-1.5 py-0.5">
+          </div>
+          <div class="flex flex-wrap gap-x-3 gap-y-1 text-[10px]">
+            <label class="flex items-center gap-1"><input type="radio" name="dynMetode" value="csv" checked> Upload CSV</label>
+            <label class="flex items-center gap-1"><input type="radio" name="dynMetode" value="manual"> Isi tabel manual</label>
+            <label class="flex items-center gap-1"><input type="radio" name="dynMetode" value="skenario"> Skenario iklim</label>
+          </div>
+          <div id="dynBox_csv" class="space-y-1">
+            <input id="dynCsvFile" type="file" accept=".csv,.txt" class="block w-full text-[10px] file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:bg-fuchsia-600 file:text-white">
+            <p class="text-[9px] text-slate-500">Format: <code>kabupaten,curah_hujan_mm</code>. Contoh: <a href="data/dinamis/contoh_input_2024.csv" download class="text-fuchsia-700 underline">contoh_input_2024.csv</a> (CHIRPS 2024 riil).</p>
+            <p id="dynCsvInfo" class="text-[10px] text-fuchsia-800"></p>
+          </div>
+          <div id="dynBox_skenario" class="hidden">
+            <div class="flex justify-between text-[10px]"><span>Perubahan CH vs tahun terakhir</span><b id="dynPctVal">-20%</b></div>
+            <input id="dynPct" type="range" min="-50" max="50" step="5" value="-20" class="w-full accent-fuchsia-600">
+            <p class="text-[9px] text-slate-500">Contoh: El Niño kering (-20 s.d. -40%), La Niña basah (+20 s.d. +40%).</p>
+          </div>
+          <div id="dynBox_manual" class="">
+            <div class="max-h-48 overflow-y-auto border border-slate-200 rounded bg-white">
+              <table class="w-full">
+                <thead class="bg-slate-100 text-[9px] text-slate-600 sticky top-0"><tr><th class="p-1 text-left">Kabupaten/Kota</th><th class="p-1 text-right">Normal <span id="dynClimInfo"></span></th><th class="p-1 text-right">CH baru (mm)</th></tr></thead>
+                <tbody id="dynManualBody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="flex gap-1.5">
+            <button id="dynBtnSubmit" class="flex-1 bg-fuchsia-600 hover:bg-fuchsia-700 text-white font-bold text-[11px] py-1.5 rounded shadow">Hitung & Tambahkan ke Peta</button>
+            <button id="dynBtnReset" class="px-2 bg-white border border-slate-300 hover:bg-slate-100 text-[10px] rounded" title="Hapus semua input">Reset</button>
+          </div>
+          <div id="dynInputList" class="space-y-1 text-[10px]"></div>
+          <p class="text-[9px] text-slate-500 leading-tight">Rumus distribusi spasial: CH<sub>baru</sub>(sel) = CH<sub>normal</sub>(sel) × CH<sub>input</sub>(kab) / CH<sub>normal</sub>(kab). Data input disimpan di browser (localStorage).</p>
+        </div>
+      </div>
+
+      <!-- TAB DSS -->
+      <div id="tab-dss" class="tab-pane hidden space-y-2.5 text-xs">
+        <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5 text-[10.5px] leading-snug text-slate-700">
+          <h2 class="font-bold text-slate-800 text-sm">Sistem Pendukung Keputusan (DSS)</h2>
+          <p><b>Masalah:</b> Lampung adalah produsen kopi robusta terbesar ke-2 di Indonesia, namun produktivitas kebun rakyat rendah dan perluasan sering dilakukan tanpa mempertimbangkan kesesuaian biofisik. Variabilitas curah hujan (El Niño/La Niña) juga mengubah zona yang sesuai dari tahun ke tahun.</p>
+          <p><b>Keputusan:</b> Kabupaten mana yang diprioritaskan untuk ekstensifikasi, peremajaan & bantuan bibit kopi robusta, dan bagaimana perubahannya bila iklim berubah?</p>
+          <p><b>Pengguna:</b> Dinas Perkebunan Prov. Lampung & kabupaten (alokasi program/bibit), Bappeda (RTRW kawasan perkebunan), penyuluh & kelompok tani, koperasi/investor kopi.</p>
+        </div>
+        <div class="p-2 rounded border border-emerald-200 bg-emerald-50 text-[10.5px] text-emerald-900" id="dssSummary"></div>
+        <div class="flex justify-between items-center">
+          <h3 class="font-bold text-slate-800 text-[11px]">Prioritas Pengembangan – Tahun <span id="dssYear"></span></h3>
+          <span class="text-[9px] text-slate-400">ikut slider waktu</span>
+        </div>
+        <div class="overflow-x-auto rounded border border-slate-200">
+          <table class="w-full text-[10.5px] text-left">
+            <thead class="bg-slate-100 text-slate-700 text-[9.5px]">
+              <tr><th class="p-1.5">#</th><th class="p-1.5">Daerah & Rekomendasi</th><th class="p-1.5 text-right">S1+S2</th><th class="p-1.5 text-center">Kategori</th></tr>
+            </thead>
+            <tbody id="dssBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+        <div class="text-[9.5px] text-slate-500 leading-tight">
+          Aturan keputusan: <b>Prioritas I</b> jika luas S1+S2 ≥ 50% wilayah; <b>Prioritas II</b> 20–50%; <b>Prioritas III</b> &lt; 20%. "Stabil" bila rentang S1+S2 antarperiode &lt; 10 poin persen.
+        </div>
+      </div>
+
       <!-- TAB 4: METODOLOGI & SUMBER DATA -->
       <div id="tab-meta" class="tab-pane hidden space-y-3 text-xs text-slate-600">
         <div>
@@ -395,6 +482,12 @@
             <li><b>Tekstur Tanah:</b> ISRIC SoilGrids 2.0 (Open Data License), fraksi sand, silt, clay kedalaman 0–30 cm model USDA segitiga tekstur.</li>
             <li><b>Curah Hujan:</b> CHIRPS v2.0 Global Annual (Climate Hazards Center, UC Santa Barbara), komposit multi-tahun.</li>
           </ul>
+        </div>
+
+        <div class="space-y-1 pt-2 border-t border-slate-200">
+          <h3 class="font-semibold text-slate-800">Analisis Dinamis (Time-Series)</h3>
+          <p class="leading-relaxed">Curah hujan tahunan CHIRPS v2.0 periode 2018–2023 (mm/tahun) diresampling ke grid 0,01° (±1,1 km, EPSG:4326). Elevasi & tekstur tanah dianggap statis. Untuk setiap periode dihitung ulang <b>skor berbobot</b> = 0,35·skor elevasi + 0,35·skor hujan + 0,30·skor tekstur, lalu diklasifikasi S1 (≥3,25), S2 (2,50–3,24), S3 (1,75–2,49), N (&lt;1,75). Periode baru (mis. 2024) dapat ditambahkan langsung di tab <b>Tren+Input</b>.</p>
+          <p class="leading-relaxed">Peta curah hujan: klasifikasi interval sama 500 mm/tahun.</p>
         </div>
 
         <div class="p-3 bg-amber-50 rounded-lg border border-amber-200 text-amber-900 text-[11px]">
@@ -438,7 +531,11 @@
         <label class="block text-[9px] uppercase font-bold text-emerald-800 mb-0.5">Hasil Analisis Tematik</label>
         <label class="flex items-center gap-1.5 cursor-pointer font-medium hover:text-emerald-700">
           <input type="checkbox" id="chkSuitability" checked class="rounded text-emerald-600 focus:ring-emerald-500">
-          <span>Kesesuaian Kopi (MCE)</span>
+          <span>Kesesuaian Kopi 100 m (komposit)</span>
+        </label>
+        <label class="flex items-center gap-1.5 cursor-pointer font-medium hover:text-fuchsia-700">
+          <input type="checkbox" id="chkDinamis" checked class="rounded text-fuchsia-600 focus:ring-fuchsia-500">
+          <span>Kesesuaian Dinamis per Tahun</span>
         </label>
       </div>
 
@@ -484,6 +581,38 @@
       </div>
     </div>
 
+    <!-- Floating Time-Slider Panel (Top-Center) -->
+    <div id="dynPanel" class="absolute top-3 left-1/2 -translate-x-1/2 z-[1000] bg-white/95 backdrop-blur-md rounded-lg px-3 py-2 shadow-lg border-2 border-fuchsia-300 text-[10px] w-[440px] max-w-[calc(100%-300px)]">
+      <div class="flex items-center justify-between gap-2 mb-1">
+        <div class="flex items-center gap-1.5">
+          <span class="text-[9px] uppercase font-bold text-slate-500">Periode</span>
+          <b id="dynYearLabel" class="text-lg leading-none text-slate-900">…</b>
+          <span id="dynYearBadge" class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-sky-100 text-sky-800">memuat</span>
+        </div>
+        <select id="dynMode" class="text-[10px] border border-slate-300 rounded px-1 py-0.5">
+          <option value="kelas">Kelas kesesuaian</option>
+          <option value="hujan">Curah hujan (mm/th)</option>
+        </select>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="dynPrev" class="w-6 h-6 rounded bg-slate-100 hover:bg-slate-200 font-bold">‹</button>
+        <button id="dynPlay" class="w-6 h-6 rounded bg-fuchsia-600 hover:bg-fuchsia-700 text-white font-bold">▶</button>
+        <button id="dynNext" class="w-6 h-6 rounded bg-slate-100 hover:bg-slate-200 font-bold">›</button>
+        <div class="flex-1">
+          <input id="dynSlider" type="range" min="0" max="0" value="0" step="1" class="w-full accent-fuchsia-600 cursor-pointer">
+          <div id="dynTicks" class="flex justify-between text-[9px] text-slate-500 -mt-0.5"></div>
+        </div>
+      </div>
+      <div class="grid grid-cols-3 gap-1 mt-1.5 text-center">
+        <div class="bg-sky-50 rounded px-1 py-0.5 border border-sky-100"><span class="block text-[8.5px] text-slate-500">CH rata-rata</span><b id="dynStatCH" class="text-sky-800">-</b></div>
+        <div class="bg-emerald-50 rounded px-1 py-0.5 border border-emerald-100"><span class="block text-[8.5px] text-slate-500">Potensi S1+S2</span><b id="dynStatPot" class="text-emerald-800">-</b> <span id="dynStatPotHa" class="text-[8.5px] text-slate-500"></span></div>
+        <div class="bg-slate-50 rounded px-1 py-0.5 border border-slate-100"><span class="block text-[8.5px] text-slate-500">Perubahan</span><span id="dynStatDelta" class="font-semibold">-</span></div>
+      </div>
+      <div id="dynLegend" class="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1.5 pt-1 border-t border-slate-200 text-[9px] text-slate-700"></div>
+      <div class="text-[8.5px] text-slate-400 mt-0.5">Sumber: CHIRPS v2.0 (CHC-UCSB), Copernicus DEM, SoilGrids 2.0 • Grid 0,01° (±1 km) • WGS84</div>
+    </div>
+    <div id="dynToast" class="hidden absolute top-48 left-1/2 -translate-x-1/2 z-[1001] bg-fuchsia-700 text-white text-[11px] font-semibold px-3 py-1.5 rounded-full shadow-lg"></div>
+
     <!-- Floating Compact Legend (Bottom-Right) -->
     <div class="absolute bottom-4 right-3 z-[1000] bg-white/95 backdrop-blur-md rounded-lg p-2 shadow-lg border border-slate-300 text-[11px] flex flex-wrap items-center gap-2 max-w-md">
       <span class="font-bold text-slate-700 text-[10px] uppercase tracking-wider">Legenda:</span>
@@ -517,5 +646,6 @@
 
   <!-- Application Logic -->
   <script src="app.js"></script>
+  <script src="dinamis.js"></script>
 </body>
 </html>

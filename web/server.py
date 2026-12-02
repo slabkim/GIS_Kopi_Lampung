@@ -15,9 +15,10 @@ try:
 except ImportError:
     HAS_GDAL = False
 
-PORT = 8085
-DIRECTORY = "C:/Users/SIAK/GIS_Kopi_Lampung/web"
-BASE_DIR = "C:/Users/SIAK/GIS_Kopi_Lampung"
+PORT = int(os.environ.get("PORT", 8085))
+# Path relatif terhadap lokasi file ini (portabel untuk hosting di komputer mana pun)
+DIRECTORY = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR = os.path.dirname(DIRECTORY)
 PROC_DIR = f"{BASE_DIR}/data_processed"
 ADMIN_SHP = f"{BASE_DIR}/data_raw/admin/batas_kabupaten_lampung.shp"
 
@@ -165,10 +166,14 @@ class WebGISRequestHandler(http.server.SimpleHTTPRequestHandler):
                 lat = float(params.get('lat', [0])[0])
                 lon = float(params.get('lon', [0])[0])
                 
-                if raster_engine:
-                    res_data = raster_engine(lat, lon)
-                else:
-                    res_data = {"valid": False, "msg": "Raster Engine belum aktif di server."}
+                if not raster_engine:
+                    # 503 -> browser otomatis memakai grid 1 km (dinamis.js)
+                    self.send_response(503)
+                    self.send_header('Content-Type', 'application/json; charset=utf-8')
+                    self.end_headers()
+                    self.wfile.write(json.dumps({"valid": False, "msg": "Raster engine (GDAL) tidak aktif"}).encode('utf-8'))
+                    return
+                res_data = raster_engine(lat, lon)
                 
                 self.send_response(200)
                 self.send_header('Content-Type', 'application/json; charset=utf-8')

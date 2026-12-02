@@ -1,0 +1,543 @@
+// =====================================================================
+// MODUL DINAMIS WebGIS Kopi Robusta Lampung
+//  - Slider waktu (time-series curah hujan CHIRPS -> kesesuaian per tahun)
+//  - Grafik tren multi-periode
+//  - Input periode/data baru LIVE (CSV / tabel manual / skenario)
+//  - Panel DSS (prioritas pengembangan per kabupaten)
+//  - Arah utara, fallback identify tanpa server (hosting statis)
+// Semua perhitungan dilakukan di browser -> bisa di-hosting statis.
+// Metode identik dengan scripts/dinamis_02_build_grid.py
+// =====================================================================
+(() => {
+  const BOBOT = { elev: 0.35, hujan: 0.35, tanah: 0.30 };
+  const KELAS = {
+    4: { kode: "S1", nama: "Sangat Sesuai", warna: [21, 128, 61], hex: "#15803d" },
+    3: { kode: "S2", nama: "Cukup Sesuai", warna: [132, 204, 22], hex: "#84cc16" },
+    2: { kode: "S3", nama: "Sesuai Marjinal", warna: [234, 179, 8], hex: "#eab308" },
+    1: { kode: "N", nama: "Tidak Sesuai", warna: [239, 68, 68], hex: "#ef4444" },
+  };
+  // Klasifikasi curah hujan: interval sama 500 mm/tahun
+  const HUJAN_KLAS = [
+    { max: 1500, label: "< 1.500", hex: "#fef9c3" },
+    { max: 2000, label: "1.500–2.000", hex: "#cffafe" },
+    { max: 2500, label: "2.000–2.500", hex: "#7dd3fc" },
+    { max: 3000, label: "2.500–3.000", hex: "#38bdf8" },
+    { max: 3500, label: "3.000–3.500", hex: "#0369a1" },
+    { max: 1e9, label: "> 3.500", hex: "#1e3a8a" },
+  ];
+  const SOIL_NAMES = { 1: "Clay", 2: "Silty Clay", 3: "Sandy Clay", 4: "Clay Loam", 5: "Silty Clay Loam", 6: "Sandy Clay Loam", 7: "Loam", 8: "Silt Loam", 9: "Silt", 10: "Sandy Loam", 11: "Loamy Sand", 12: "Sand" };
+  const LS_KEY = "kopi_lampung_periode_input_v1";
+
+  let G = null;            // grid
+  let periods = [];        // {year, type, sumber, rain, cls, score, prov, kab}
+  let curIdx = 0;
+  let overlay = null, mode = "kelas", opacity = 0.75, playTimer = null;
+  let trendChart = null, kabChart = null;
+  let climCell = null, climKab = null;
+
+  const $ = (id) => document.getElementById(id);
+  const fmt = (v, d = 0) => Number(v).toLocaleString("id-ID", { maximumFractionDigits: d, minimumFractionDigits: d });
+  const shortName = (n) => n.replace("Kabupaten ", "").replace("Kota ", "Kota ");
+  const normName = (n) => String(n).toLowerCase().replace(/kabupaten|kab\.|kab |kota/g, "").replace(/[^a-z]/g, "");
+
+  const decode = (b64, Type) => {
+    const bin = atob(b64);
+    const u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    return new Type(u8.buffer);
+  };
+
+  // ---------------- Algoritma kesesuaian ----------------
+  const skorHujan = (r) => {
+    if (r >= 1500 && r <= 2500) return 4;
+    if ((r >= 1250 && r < 1500) || (r > 2500 && r <= 3000)) return 3;
+    if ((r >= 1000 && r < 1250) || (r > 3000 && r <= 3500)) return 2;
+    return 1;
+  };
+  const kelasDariSkor = (s) => (s >= 3.25 ? 4 : s >= 2.5 ? 3 : s >= 1.75 ? 2 : 1);
+
+  const computePeriod = (rain) => {
+    const { width: W, height: H, kab, sdem, ssoil, row_ha, kab_names } = G;
+    const n = W * H;
+    const cls = new Uint8Array(n);
+    const kabS = kab_names.map((name) => ({ name, total: 0, s: { 4: 0, 3: 0, 2: 0, 1: 0 }, rainSum: 0, scoreSum: 0, cnt: 0 }));
+    const prov = { total: 0, s: { 4: 0, 3: 0, 2: 0, 1: 0 }, rainSum: 0, scoreSum: 0, cnt: 0 };
+    for (let i = 0; i < n; i++) {
+      const k = kab[i];
+      if (!k) continue;
+      const r = rain[i];
+      const sc = BOBOT.elev * sdem[i] + BOBOT.hujan * skorHujan(r) + BOBOT.tanah * ssoil[i];
+      const c = kelasDariSkor(sc);
+      cls[i] = c;
+      const ha = row_ha[(i / W) | 0];
+      for (const o of [kabS[k - 1], prov]) {
+        o.total += ha; o.s[c] += ha; o.rainSum += r; o.scoreSum += sc; o.cnt++;
+      }
+    }
+    const fin = (o) => ({
+      name: o.name, total: o.total,
+      s1: o.s[4], s2: o.s[3], s3: o.s[2], n: o.s[1],
+      pot: o.total ? ((o.s[4] + o.s[3]) / o.total) * 100 : 0,
+      s3p: o.total ? (o.s[2] / o.total) * 100 : 0,
+      np: o.total ? (o.s[1] / o.total) * 100 : 0,
+      ch: o.cnt ? o.rainSum / o.cnt : 0,
+      skor: o.cnt ? o.scoreSum / o.cnt : 0,
+    });
+    return { cls, prov: fin(prov), kab: kabS.map(fin) };
+  };
+
+  // ---------------- Render raster ke peta ----------------
+  const hujanWarna = (r) => {
+    for (const k of HUJAN_KLAS) if (r < k.max) return k.hex;
+    return HUJAN_KLAS[HUJAN_KLAS.length - 1].hex;
+  };
+  const hexRgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+
+  const renderOverlay = () => {
+    const map = window.kopiMap;
+    if (!map || !G) return;
+    const p = periods[curIdx];
+    const { width: W, height: H, kab } = G;
+    const cv = document.createElement("canvas");
+    cv.width = W; cv.height = H;
+    const ctx = cv.getContext("2d");
+    const img = ctx.createImageData(W, H);
+    const d = img.data;
+    const rgbCache = {};
+    for (let i = 0; i < W * H; i++) {
+      if (!kab[i]) continue;
+      let rgb;
+      if (mode === "kelas") rgb = KELAS[p.cls[i]].warna;
+      else { const h = hujanWarna(p.rain[i]); rgb = rgbCache[h] || (rgbCache[h] = hexRgb(h)); }
+      d[i * 4] = rgb[0]; d[i * 4 + 1] = rgb[1]; d[i * 4 + 2] = rgb[2]; d[i * 4 + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    const url = cv.toDataURL("image/png");
+    const [minx, miny, maxx, maxy] = G.bounds;
+    if (!overlay) {
+      overlay = L.imageOverlay(url, [[miny, minx], [maxy, maxx]], { opacity, interactive: false, className: "dyn-raster" });
+      if ($("chkDinamis").checked) overlay.addTo(map);
+    } else {
+      overlay.setUrl(url);
+    }
+    updatePanel();
+  };
+
+  // ---------------- Panel waktu, legenda, metrik ----------------
+  const updatePanel = () => {
+    const p = periods[curIdx];
+    $("dynYearLabel").innerText = p.year;
+    $("dynYearBadge").innerText = p.type === "input" ? "DATA INPUT BARU" : "CHIRPS (riil)";
+    $("dynYearBadge").className = "text-[9px] font-bold px-1.5 py-0.5 rounded " +
+      (p.type === "input" ? "bg-fuchsia-600 text-white animate-pulse" : "bg-sky-100 text-sky-800");
+    $("dynSlider").max = periods.length - 1;
+    $("dynSlider").value = curIdx;
+    $("dynTicks").innerHTML = periods.map((q, i) =>
+      `<span class="${i === curIdx ? "font-bold text-emerald-700" : ""} ${q.type === "input" ? "text-fuchsia-600" : ""}">${q.year}</span>`).join("");
+    $("dynStatCH").innerText = `${fmt(p.prov.ch)} mm`;
+    $("dynStatPot").innerText = `${fmt(p.prov.pot, 1)}%`;
+    $("dynStatPotHa").innerText = `${fmt((p.prov.s1 + p.prov.s2) / 1000, 0)} rb Ha`;
+    const prev = periods[curIdx - 1];
+    if (prev) {
+      const dlt = p.prov.pot - prev.prov.pot;
+      $("dynStatDelta").innerHTML = `<span class="${dlt >= 0 ? "text-emerald-700" : "text-red-600"}">${dlt >= 0 ? "▲" : "▼"} ${fmt(Math.abs(dlt), 1)} poin</span> vs ${prev.year}`;
+    } else $("dynStatDelta").innerText = "periode awal";
+    // legenda
+    if (mode === "kelas") {
+      $("dynLegend").innerHTML = [4, 3, 2, 1].map((c) =>
+        `<span class="flex items-center gap-1"><span class="w-3 h-3 rounded-sm" style="background:${KELAS[c].hex}"></span>${KELAS[c].kode}</span>`).join("") +
+        `<span class="text-slate-400">| Skor berbobot 0,35E+0,35H+0,30T</span>`;
+    } else {
+      $("dynLegend").innerHTML = HUJAN_KLAS.map((k) =>
+        `<span class="flex items-center gap-0.5"><span class="w-3 h-3 rounded-sm border border-slate-300" style="background:${k.hex}"></span>${k.label}</span>`).join("") +
+        `<span class="text-slate-400">mm/th · interval sama 500 mm</span>`;
+    }
+    updateTrendHighlight();
+    renderDSS();
+    renderKabTrend();
+  };
+
+  const setPeriod = (i) => {
+    curIdx = Math.max(0, Math.min(periods.length - 1, i));
+    renderOverlay();
+  };
+
+  // ---------------- Grafik tren ----------------
+  const renderTrend = () => {
+    const ctx = $("chartTren");
+    if (!ctx) return;
+    const labels = periods.map((p) => (p.type === "input" ? `${p.year}*` : `${p.year}`));
+    const data = {
+      labels,
+      datasets: [
+        { label: "S1+S2 (%)", data: periods.map((p) => +p.prov.pot.toFixed(2)), borderColor: "#15803d", backgroundColor: "#15803d", tension: 0.25, yAxisID: "y" },
+        { label: "S3 (%)", data: periods.map((p) => +p.prov.s3p.toFixed(2)), borderColor: "#eab308", backgroundColor: "#eab308", tension: 0.25, yAxisID: "y" },
+        { label: "N (%)", data: periods.map((p) => +p.prov.np.toFixed(2)), borderColor: "#ef4444", backgroundColor: "#ef4444", tension: 0.25, yAxisID: "y" },
+        { label: "CH rata-rata (mm)", data: periods.map((p) => Math.round(p.prov.ch)), borderColor: "#0284c7", backgroundColor: "#0284c7", borderDash: [5, 4], tension: 0.25, yAxisID: "y2" },
+      ],
+    };
+    if (trendChart) { trendChart.data = data; trendChart.update(); return; }
+    trendChart = new Chart(ctx, {
+      type: "line", data,
+      options: {
+        responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+        onClick: (e, els) => { if (els.length) setPeriod(els[0].index); },
+        scales: {
+          y: { min: 0, max: 100, title: { display: true, text: "% luas Lampung", font: { size: 9 } }, ticks: { font: { size: 9 } } },
+          y2: { position: "right", grid: { drawOnChartArea: false }, title: { display: true, text: "mm/tahun", font: { size: 9 } }, ticks: { font: { size: 9 } } },
+          x: { ticks: { font: { size: 9 } } },
+        },
+        plugins: { legend: { labels: { boxWidth: 10, font: { size: 9 } } } },
+      },
+    });
+  };
+  const updateTrendHighlight = () => {
+    if (!trendChart) return;
+    trendChart.data.datasets.forEach((ds) => {
+      ds.pointRadius = periods.map((p, i) => (i === curIdx ? 6 : 3));
+      ds.pointStyle = periods.map((p) => (p.type === "input" ? "rectRot" : "circle"));
+    });
+    trendChart.update("none");
+  };
+
+  const renderKabTrend = () => {
+    const sel = $("dynKabSelect");
+    if (!sel) return;
+    const ki = +sel.value;
+    const ctx = $("chartKabTren");
+    const labels = periods.map((p) => (p.type === "input" ? `${p.year}*` : `${p.year}`));
+    const data = {
+      labels,
+      datasets: [
+        { type: "bar", label: "S1+S2 (%)", data: periods.map((p) => +p.kab[ki].pot.toFixed(1)), backgroundColor: periods.map((p, i) => (i === curIdx ? "#15803d" : p.type === "input" ? "#d946ef" : "#86efac")), yAxisID: "y" },
+        { type: "line", label: "CH (mm)", data: periods.map((p) => Math.round(p.kab[ki].ch)), borderColor: "#0284c7", backgroundColor: "#0284c7", yAxisID: "y2", tension: 0.25 },
+      ],
+    };
+    if (kabChart) { kabChart.data = data; kabChart.update("none"); return; }
+    kabChart = new Chart(ctx, {
+      data,
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        scales: {
+          y: { min: 0, max: 100, ticks: { font: { size: 9 } } },
+          y2: { position: "right", grid: { drawOnChartArea: false }, ticks: { font: { size: 9 } } },
+          x: { ticks: { font: { size: 9 } } },
+        },
+        plugins: { legend: { labels: { boxWidth: 10, font: { size: 9 } } } },
+      },
+    });
+  };
+
+  // ---------------- DSS ----------------
+  const kategori = (pot) =>
+    pot >= 50 ? { t: "Prioritas I", d: "Sentra pengembangan: ekstensifikasi & peremajaan kebun, alokasi bibit unggul", c: "bg-emerald-600" }
+      : pot >= 20 ? { t: "Prioritas II", d: "Intensifikasi bersyarat: naungan, drainase, pupuk organik", c: "bg-lime-500" }
+        : { t: "Prioritas III", d: "Bukan sentra robusta: diversifikasi komoditas lain", c: "bg-amber-500" };
+
+  const renderDSS = () => {
+    const body = $("dssBody");
+    if (!body) return;
+    const p = periods[curIdx];
+    $("dssYear").innerText = p.year;
+    const rows = p.kab.map((k, i) => {
+      const series = periods.map((q) => q.kab[i].pot);
+      const minPot = Math.min(...series), maxPot = Math.max(...series);
+      const prev = periods[curIdx - 1];
+      const delta = prev ? k.pot - prev.kab[i].pot : 0;
+      return { ...k, i, minPot, maxPot, delta, kat: kategori(k.pot), stabil: maxPot - minPot < 10 };
+    }).sort((a, b) => b.pot - a.pot || b.skor - a.skor);
+    body.innerHTML = rows.map((r, idx) => `
+      <tr class="hover:bg-emerald-50 cursor-pointer" data-name="${r.name}">
+        <td class="p-1.5 font-bold text-slate-500">${idx + 1}</td>
+        <td class="p-1.5"><b class="text-slate-800">${shortName(r.name)}</b>
+          <div class="text-[9px] text-slate-500 leading-tight">${r.kat.d}</div></td>
+        <td class="p-1.5 text-right font-semibold">${fmt(r.pot, 1)}%
+          <div class="text-[9px] ${r.delta > 0.05 ? "text-emerald-700" : r.delta < -0.05 ? "text-red-600" : "text-slate-400"}">${r.delta > 0.05 ? "▲" : r.delta < -0.05 ? "▼" : "•"} ${fmt(Math.abs(r.delta), 1)}</div></td>
+        <td class="p-1.5 text-center"><span class="text-[9px] text-white font-bold px-1.5 py-0.5 rounded ${r.kat.c}">${r.kat.t}</span>
+          <div class="text-[9px] text-slate-500 mt-0.5">${r.stabil ? "stabil" : "fluktuatif"} (${fmt(r.minPot, 0)}–${fmt(r.maxPot, 0)}%)</div></td>
+      </tr>`).join("");
+    body.querySelectorAll("tr").forEach((tr) => tr.addEventListener("click", () => {
+      const sel = $("districtSelect");
+      sel.value = tr.dataset.name;
+      sel.dispatchEvent(new Event("change"));
+    }));
+    const p1 = rows.filter((r) => r.kat.t === "Prioritas I");
+    $("dssSummary").innerHTML = `Tahun <b>${p.year}</b>: <b>${p1.length}</b> daerah masuk Prioritas I
+      (${p1.map((r) => shortName(r.name)).join(", ") || "-"}). Potensi S1+S2 provinsi <b>${fmt(p.prov.pot, 1)}%</b>
+      (${fmt((p.prov.s1 + p.prov.s2) / 1000)} ribu Ha), CH rata-rata <b>${fmt(p.prov.ch)} mm</b>.`;
+  };
+
+  // ---------------- Input periode baru ----------------
+  const latestBaseline = () => periods.filter((p) => p.type === "baseline").slice(-1)[0];
+
+  const buildRainFromKab = (kabVals) => {
+    // CH_baru(sel) = CH_klimatologi(sel) x [CH_input(kab) / CH_klimatologi(kab)]
+    const n = G.width * G.height;
+    const out = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const k = G.kab[i];
+      if (!k) continue;
+      const v = kabVals[k - 1];
+      out[i] = v > 0 ? climCell[i] * (v / climKab[k - 1]) : climCell[i];
+    }
+    return out;
+  };
+  const buildRainScenario = (pct) => {
+    const base = latestBaseline().rain;
+    const out = new Float32Array(base.length);
+    for (let i = 0; i < base.length; i++) out[i] = base[i] * (1 + pct / 100);
+    return out;
+  };
+
+  const addPeriod = (rec, { save = true, jump = true } = {}) => {
+    let rain;
+    if (rec.metode === "skenario") rain = buildRainScenario(rec.pct);
+    else rain = buildRainFromKab(rec.kab);
+    const res = computePeriod(rain);
+    // ganti jika tahun sama sudah ada sebagai input
+    periods = periods.filter((p) => !(p.type === "input" && p.year === rec.year));
+    if (periods.some((p) => p.year === rec.year && p.type === "baseline")) {
+      alert(`Tahun ${rec.year} sudah ada sebagai data baseline CHIRPS. Gunakan tahun lain (mis. 2024/2025).`);
+      return false;
+    }
+    periods.push({ year: rec.year, type: "input", sumber: rec.sumber, rec, rain, ...res });
+    periods.sort((a, b) => a.year - b.year);
+    if (save) saveInputs();
+    renderTrend();
+    renderInputList();
+    if (jump) setPeriod(periods.findIndex((p) => p.year === rec.year && p.type === "input"));
+    return true;
+  };
+
+  const saveInputs = () => {
+    const recs = periods.filter((p) => p.type === "input").map((p) => p.rec);
+    try { localStorage.setItem(LS_KEY, JSON.stringify(recs)); } catch (e) { /* ignore */ }
+  };
+  const loadInputs = () => {
+    try { return JSON.parse(localStorage.getItem(LS_KEY) || "[]"); } catch (e) { return []; }
+  };
+
+  const renderInputList = () => {
+    const el = $("dynInputList");
+    const ins = periods.filter((p) => p.type === "input");
+    el.innerHTML = ins.length ? ins.map((p) => `
+      <div class="flex items-center justify-between bg-fuchsia-50 border border-fuchsia-200 rounded px-2 py-1">
+        <span><b class="text-fuchsia-800">${p.year}</b> <span class="text-[9px] text-slate-500">${p.sumber}</span></span>
+        <span class="flex gap-1">
+          <button class="text-[9px] px-1.5 py-0.5 bg-white border rounded hover:bg-slate-50" data-show="${p.year}">Lihat</button>
+          <button class="text-[9px] px-1.5 py-0.5 bg-red-50 text-red-700 border border-red-200 rounded hover:bg-red-100" data-del="${p.year}">Hapus</button>
+        </span>
+      </div>`).join("") : `<p class="text-[10px] text-slate-400 italic">Belum ada periode input.</p>`;
+    el.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", () => {
+      const y = +b.dataset.del;
+      periods = periods.filter((p) => !(p.type === "input" && p.year === y));
+      saveInputs(); renderTrend(); renderInputList(); setPeriod(Math.min(curIdx, periods.length - 1));
+    }));
+    el.querySelectorAll("[data-show]").forEach((b) => b.addEventListener("click", () => {
+      setPeriod(periods.findIndex((p) => p.type === "input" && p.year === +b.dataset.show));
+    }));
+  };
+
+  const parseCSV = (text) => {
+    const lines = text.replace(/\r/g, "").split("\n").filter((l) => l.trim());
+    const sep = lines[0].includes(";") ? ";" : ",";
+    const vals = new Array(G.kab_names.length).fill(0);
+    let matched = 0;
+    lines.slice(1).forEach((l) => {
+      const cols = l.split(sep);
+      const nm = normName(cols[0]);
+      const v = parseFloat(String(cols[1]).replace(",", "."));
+      const idx = G.kab_names.findIndex((k) => normName(k) === nm);
+      if (idx >= 0 && v > 0) { vals[idx] = v; matched++; }
+    });
+    return { vals, matched };
+  };
+
+  const fillManualTable = (vals) => {
+    $("dynManualBody").innerHTML = G.kab_names.map((n, i) => `
+      <tr><td class="p-1 text-[10px]">${shortName(n)}</td>
+      <td class="p-1 text-right text-[10px] text-slate-400">${fmt(climKab[i])}</td>
+      <td class="p-1"><input type="number" step="10" min="0" data-k="${i}" value="${Math.round(vals[i])}"
+        class="w-20 text-right text-[10px] border border-slate-300 rounded px-1 py-0.5 focus:ring-1 focus:ring-fuchsia-500 focus:outline-none"></td></tr>`).join("");
+  };
+
+  const initInputForm = () => {
+    const nextYear = Math.max(...periods.map((p) => p.year)) + 1;
+    $("dynInYear").value = nextYear;
+    fillManualTable(latestBaseline().kab.map((k) => k.ch));
+
+    document.querySelectorAll("input[name=dynMetode]").forEach((r) => r.addEventListener("change", () => {
+      const m = document.querySelector("input[name=dynMetode]:checked").value;
+      $("dynBox_csv").classList.toggle("hidden", m !== "csv");
+      $("dynBox_skenario").classList.toggle("hidden", m !== "skenario");
+      $("dynBox_manual").classList.toggle("hidden", m === "skenario");
+    }));
+    $("dynPct").addEventListener("input", (e) => { $("dynPctVal").innerText = `${e.target.value > 0 ? "+" : ""}${e.target.value}%`; });
+
+    $("dynCsvFile").addEventListener("change", async (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const txt = await f.text();
+      const { vals, matched } = parseCSV(txt);
+      $("dynCsvInfo").innerHTML = `<b>${matched}/${G.kab_names.length}</b> kabupaten terbaca dari <i>${f.name}</i>. Nilai ditampilkan di tabel manual (bisa diedit).`;
+      const base = latestBaseline().kab.map((k) => k.ch);
+      fillManualTable(vals.map((v, i) => v || base[i]));
+      $("dynCsvFile").dataset.loaded = "1";
+      const m = f.name.match(/(20\d\d)/);
+      if (m) $("dynInYear").value = m[1];
+    });
+
+    $("dynBtnSubmit").addEventListener("click", () => {
+      const year = parseInt($("dynInYear").value, 10);
+      if (!(year >= 1981 && year <= 2100)) { alert("Tahun tidak valid"); return; }
+      const m = document.querySelector("input[name=dynMetode]:checked").value;
+      let rec;
+      if (m === "skenario") {
+        const pct = +$("dynPct").value;
+        rec = { year, metode: "skenario", pct, sumber: `Skenario CH ${pct > 0 ? "+" : ""}${pct}% dari ${latestBaseline().year}` };
+      } else {
+        if (m === "csv" && !$("dynCsvFile").dataset.loaded) { alert("Pilih file CSV terlebih dahulu"); return; }
+        const kab = new Array(G.kab_names.length).fill(0);
+        $("dynManualBody").querySelectorAll("input").forEach((inp) => { kab[+inp.dataset.k] = parseFloat(inp.value) || 0; });
+        rec = { year, metode: "kabupaten", kab, sumber: m === "csv" ? "Upload CSV per kabupaten" : "Input manual per kabupaten" };
+      }
+      if (addPeriod(rec)) {
+        $("dynInYear").value = Math.max(...periods.map((p) => p.year)) + 1;
+        if (!$("chkDinamis").checked) { $("chkDinamis").checked = true; $("chkDinamis").dispatchEvent(new Event("change")); }
+        flash(`Periode ${year} ditambahkan → peta, grafik tren & DSS diperbarui`);
+      }
+    });
+
+    $("dynBtnReset").addEventListener("click", () => {
+      if (!confirm("Hapus semua periode hasil input?")) return;
+      periods = periods.filter((p) => p.type === "baseline");
+      saveInputs(); renderTrend(); renderInputList(); setPeriod(periods.length - 1);
+    });
+  };
+
+  const flash = (msg) => {
+    const el = $("dynToast");
+    el.innerText = msg;
+    el.classList.remove("hidden");
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.add("hidden"), 3500);
+  };
+
+  // ---------------- Identify (fallback tanpa server) ----------------
+  const cellAt = (lat, lon) => {
+    if (!G) return -1;
+    const [minx, , , maxy] = G.bounds;
+    const c = Math.floor((lon - minx) / G.info.cell_deg);
+    const r = Math.floor((maxy - lat) / G.info.cell_deg);
+    if (c < 0 || r < 0 || c >= G.width || r >= G.height) return -1;
+    const i = r * G.width + c;
+    return G.kab[i] ? i : -1;
+  };
+  window.kopiDynInfo = (lat, lon) => {
+    const i = cellAt(lat, lon);
+    if (i < 0) return null;
+    const p = periods[curIdx];
+    return { year: p.year, type: p.type, rain: Math.round(p.rain[i]), kelas: KELAS[p.cls[i]] };
+  };
+  window.kopiIdentifyGrid = (lat, lon) => {
+    const i = cellAt(lat, lon);
+    if (i < 0) return { valid: false, msg: "Titik berada di luar wilayah daratan Provinsi Lampung." };
+    const p = periods[curIdx];
+    const r = p.rain[i];
+    const sc = BOBOT.elev * G.sdem[i] + BOBOT.hujan * skorHujan(r) + BOBOT.tanah * G.ssoil[i];
+    const k = KELAS[kelasDariSkor(sc)];
+    return {
+      valid: true, lat, lon, kabupaten: G.kab_names[G.kab[i] - 1],
+      elevasi_mdpl: G.elev[i], curah_hujan_mm: Math.round(r), tekstur_tanah: SOIL_NAMES[G.soil[i]] || "-",
+      skor_mce: sc.toFixed(2), kelas_kesesuaian: `${k.kode} - ${k.nama}`, warna_hex: k.hex,
+      rekomendasi: `Nilai grid 1 km tahun ${p.year} (${p.type === "input" ? "data input" : "CHIRPS"}).`,
+    };
+  };
+
+  // ---------------- Arah utara ----------------
+  const addNorthArrow = (map) => {
+    const North = L.Control.extend({
+      options: { position: "topleft" },
+      onAdd: () => {
+        const d = L.DomUtil.create("div", "leaflet-bar");
+        d.style.cssText = "background:#fff;padding:3px 5px;text-align:center;line-height:1";
+        d.title = "Arah Utara";
+        d.innerHTML = `<svg width="22" height="30" viewBox="0 0 22 30"><polygon points="11,2 18,22 11,17" fill="#0f172a"/><polygon points="11,2 4,22 11,17" fill="#fff" stroke="#0f172a" stroke-width="1"/><text x="11" y="29.5" text-anchor="middle" font-size="8" font-weight="bold" font-family="sans-serif">U</text></svg>`;
+        return d;
+      },
+    });
+    map.addControl(new North());
+  };
+
+  // ---------------- Init ----------------
+  const init = async () => {
+    const map = window.kopiMap;
+    addNorthArrow(map);
+    try {
+      const resp = await fetch("data/dinamis/grid_kopi.json");
+      const g = await resp.json();
+      G = {
+        ...g,
+        kab: decode(g.layers.kab, Uint8Array), sdem: decode(g.layers.sdem, Uint8Array),
+        ssoil: decode(g.layers.ssoil, Uint8Array), soil: decode(g.layers.soil, Uint8Array),
+        elev: decode(g.layers.elev, Int16Array),
+      };
+      const n = G.width * G.height;
+      // baseline (data riil CHIRPS)
+      g.years.forEach((y) => {
+        const rain = decode(g.rain[String(y)], Uint16Array);
+        periods.push({ year: y, type: "baseline", sumber: "CHIRPS v2.0", rain, ...computePeriod(rain) });
+      });
+      // klimatologi (rata-rata baseline)
+      climCell = new Float32Array(n);
+      periods.forEach((p) => { for (let i = 0; i < n; i++) climCell[i] += p.rain[i] / periods.length; });
+      const sum = new Float64Array(G.kab_names.length), cnt = new Float64Array(G.kab_names.length);
+      for (let i = 0; i < n; i++) if (G.kab[i]) { sum[G.kab[i] - 1] += climCell[i]; cnt[G.kab[i] - 1]++; }
+      climKab = Array.from(sum, (s, i) => s / cnt[i]);
+      $("dynClimInfo").innerText = `${g.years[0]}–${g.years[g.years.length - 1]}`;
+
+      // dropdown kabupaten tren
+      $("dynKabSelect").innerHTML = G.kab_names.map((n2, i) => `<option value="${i}">${n2}</option>`).join("");
+      $("dynKabSelect").addEventListener("change", renderKabTrend);
+
+      // periode input tersimpan
+      loadInputs().forEach((rec) => addPeriod(rec, { save: false, jump: false }));
+      curIdx = periods.findIndex((p) => p.year === g.years[g.years.length - 1]);
+
+      renderTrend();
+      renderInputList();
+      initInputForm();
+      renderOverlay();
+
+      // kontrol
+      $("dynSlider").addEventListener("input", (e) => setPeriod(+e.target.value));
+      $("dynPrev").addEventListener("click", () => setPeriod(curIdx - 1));
+      $("dynNext").addEventListener("click", () => setPeriod(curIdx + 1));
+      $("dynPlay").addEventListener("click", () => {
+        if (playTimer) { clearInterval(playTimer); playTimer = null; $("dynPlay").innerText = "▶"; return; }
+        $("dynPlay").innerText = "❚❚";
+        if (curIdx >= periods.length - 1) setPeriod(0);
+        playTimer = setInterval(() => {
+          if (curIdx >= periods.length - 1) { clearInterval(playTimer); playTimer = null; $("dynPlay").innerText = "▶"; return; }
+          setPeriod(curIdx + 1);
+        }, 1300);
+      });
+      $("dynMode").addEventListener("change", (e) => { mode = e.target.value; renderOverlay(); });
+      $("chkDinamis").addEventListener("change", (e) => {
+        if (e.target.checked) overlay.addTo(map); else map.removeLayer(overlay);
+        $("dynPanel").classList.toggle("opacity-50", !e.target.checked);
+      });
+      $("sliderOpacity").addEventListener("input", (e) => { opacity = e.target.value / 100; if (overlay) overlay.setOpacity(opacity); });
+
+      // tampilkan layer dinamis sebagai default, sembunyikan poligon statis agar tidak bertumpuk
+      const chkS = $("chkSuitability");
+      if (chkS && chkS.checked) { chkS.checked = false; chkS.dispatchEvent(new Event("change")); }
+    } catch (err) {
+      console.error("Gagal memuat modul dinamis:", err);
+      $("dynYearLabel").innerText = "data dinamis gagal dimuat";
+    }
+  };
+
+  const wait = () => (window.kopiMap ? init() : setTimeout(wait, 100));
+  document.addEventListener("DOMContentLoaded", wait);
+})();
