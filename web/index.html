@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WebGIS Kesesuaian Biofisik Lahan Kopi Robusta Provinsi Lampung</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f0fdf4',
+              100: '#dcfce7',
+              500: '#22c55e',
+              600: '#16a34a',
+              700: '#15803d',
+              800: '#166534',
+              900: '#14532d',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Leaflet CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    #map { height: 100%; width: 100%; z-index: 10; }
+    .leaflet-popup-content-wrapper {
+      border-radius: 12px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+      padding: 0;
+      overflow: hidden;
+    }
+    .leaflet-popup-content { margin: 0; line-height: 1.5; }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="flex flex-row h-screen w-screen overflow-hidden bg-slate-100 text-slate-800">
+
+  <!-- SIDEBAR PANEL -->
+  <aside class="w-[380px] shrink-0 bg-white border-r border-slate-200 flex flex-col h-full z-20 shadow-xl">
+    <!-- Compact Sleek Header -->
+    <div class="px-3.5 py-2.5 bg-gradient-to-r from-emerald-800 to-green-800 text-white shadow-sm shrink-0">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="p-1.5 bg-emerald-600/60 rounded-md border border-emerald-400/30">
+            <svg class="w-4 h-4 text-emerald-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-xs font-bold leading-tight">WebGIS Kesesuaian Kopi Robusta</h1>
+            <p class="text-[10px] text-emerald-200">Provinsi Lampung &bull; Multi-Criteria Evaluation</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <a href="data/Peta_Kesesuaian_Kopi_Robusta_Lampung_A4.pdf" target="_blank" download class="text-[9px] font-bold uppercase tracking-wider text-white bg-amber-600 hover:bg-amber-700 px-2 py-1 rounded shadow-sm flex items-center gap-1 transition-colors">
+            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            Peta A4
+          </a>
+        </div>
+      </div>
+      
+      <!-- Top Metrics Inline Strip -->
+      <div class="grid grid-cols-3 gap-1.5 mt-2 pt-2 border-t border-emerald-700/50 text-center text-[10px]">
+        <div class="bg-emerald-950/40 rounded px-1 py-0.5 border border-emerald-500/20">
+          <span class="text-emerald-300 block text-[9px]">Total Wilayah</span>
+          <b class="text-white text-[11px]">3,21 Juta Ha</b>
+        </div>
+        <div class="bg-emerald-950/40 rounded px-1 py-0.5 border border-emerald-500/20">
+          <span class="text-emerald-300 block text-[9px]">Potensi S1+S2</span>
+          <b class="text-emerald-300 text-[11px]">1,06 Juta Ha</b>
+        </div>
+        <div class="bg-emerald-950/40 rounded px-1 py-0.5 border border-emerald-500/20">
+          <span class="text-emerald-300 block text-[9px]">Top Sentra</span>
+          <b class="text-amber-300 text-[11px]">Tanggamus</b>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="px-3 py-1.5 bg-slate-50 border-b border-slate-200 shrink-0">
+      <div class="flex items-center gap-1.5">
+        <select id="districtSelect" class="flex-1 text-[11px] bg-white border border-slate-300 rounded py-1 px-1.5 focus:ring-1 focus:ring-emerald-500 focus:outline-none text-slate-700 font-medium">
+          <option value="ALL">-- Seluruh Lampung (15 Daerah) --</option>
+        </select>
+        <button id="btnResetView" title="Reset Tampilan" class="px-2 py-1 bg-slate-200 hover:bg-slate-300 text-slate-700 text-[10px] rounded transition-colors flex items-center gap-1 font-semibold">
+          <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          Reset
+        </button>
+      </div>
+    </div>
+
+    <!-- Dynamic Point Identify Card (Appears on clicking any coordinate) -->
+    <div id="pointIdentifyCard" class="hidden p-2.5 bg-sky-50 border-b border-sky-200 text-xs shrink-0">
+      <div class="flex justify-between items-center mb-1">
+        <span class="text-[9px] font-bold text-sky-800 uppercase tracking-wider flex items-center gap-1">
+          <span class="w-2 h-2 rounded-full bg-sky-600 animate-pulse"></span>
+          Titik Koordinat Terpilih
+        </span>
+        <span id="cardPointClassBadge" class="px-1.5 py-0.5 rounded text-[10px] font-bold text-white shadow-sm" style="background-color: #15803d">S1</span>
+      </div>
+      <div class="flex justify-between items-baseline mb-1.5">
+        <h3 id="cardPointLocation" class="font-bold text-slate-900 text-xs">Kabupaten ...</h3>
+        <span id="cardPointCoords" class="text-[9.5px] font-mono text-slate-500">-5.1124°, 105.3051°</span>
+      </div>
+      <div class="grid grid-cols-2 gap-1 bg-white p-1.5 rounded border border-sky-200 text-[11px] mb-1.5">
+        <div>Elevasi Tanah: <b id="cardPointElev" class="text-slate-900 font-bold block text-[11.5px]">0 mdpl</b></div>
+        <div>Curah Hujan: <b id="cardPointRain" class="text-slate-900 font-bold block text-[11.5px]">0 mm/th</b></div>
+        <div class="col-span-2 pt-0.5 border-t border-slate-100">Tekstur Tanah: <b id="cardPointSoil" class="text-slate-800">Clay Loam</b></div>
+        <div class="col-span-2">Skor MCE Titik: <b id="cardPointScore" class="text-emerald-700">0.00 / 4.00</b></div>
+      </div>
+      <p id="cardPointDesc" class="text-[9.5px] text-slate-700 leading-tight bg-sky-100/60 p-1.5 rounded border border-sky-200/50">...</p>
+    </div>
+
+    <!-- Dynamic District Detail Card (Appears on click/selection) -->
+    <div id="districtDetailCard" class="hidden p-2.5 bg-emerald-50 border-b border-emerald-200 text-xs shrink-0">
+      <div class="flex justify-between items-center mb-1">
+        <h3 id="cardDistName" class="font-bold text-emerald-950 text-xs">Nama Kabupaten</h3>
+        <span id="cardDistScore" class="bg-emerald-200 text-emerald-900 font-bold px-1.5 py-0.5 rounded text-[10px]">Skor: 2.75</span>
+      </div>
+      <div class="grid grid-cols-2 gap-1 text-slate-600 mb-2 text-[11px]">
+        <div>Luas: <b id="cardDistArea" class="text-slate-800">0 Ha</b></div>
+        <div>Potensi S1+S2: <b id="cardDistPot" class="text-emerald-700">0%</b></div>
+        <div>Elevasi: <b id="cardDistElev" class="text-slate-800">0 mdpl</b></div>
+        <div>Hujan: <b id="cardDistRain" class="text-slate-800">0 mm</b></div>
+      </div>
+      <!-- Mini Stacked Bar -->
+      <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden flex mb-1">
+        <div id="barS1" class="bg-emerald-600 h-full" style="width: 0%" title="S1"></div>
+        <div id="barS2" class="bg-lime-500 h-full" style="width: 0%" title="S2"></div>
+        <div id="barS3" class="bg-amber-400 h-full" style="width: 0%" title="S3"></div>
+        <div id="barN" class="bg-red-500 h-full" style="width: 0%" title="N"></div>
+      </div>
+      <div class="flex justify-between text-[9px] text-slate-600">
+        <span>S1: <b id="txtS1">0%</b></span>
+        <span>S2: <b id="txtS2">0%</b></span>
+        <span>S3: <b id="txtS3">0%</b></span>
+        <span>N: <b id="txtN">0%</b></span>
+      </div>
+    </div>
+
+    <!-- Tab Bar -->
+    <div class="flex border-b border-slate-200 bg-white text-[11px] font-bold text-slate-600 shrink-0">
+      <button class="tab-btn active flex-1 py-1.5 text-center border-b-2 border-emerald-600 text-emerald-700 bg-emerald-50/50" data-tab="tab-legend">
+        Kriteria
+      </button>
+      <button class="tab-btn flex-1 py-1.5 text-center border-b-2 border-transparent hover:text-emerald-600 hover:bg-slate-50" data-tab="tab-base">
+        Data Dasar
+      </button>
+      <button class="tab-btn flex-1 py-1.5 text-center border-b-2 border-transparent hover:text-emerald-600 hover:bg-slate-50" data-tab="tab-rankings">
+        Peringkat
+      </button>
+      <button class="tab-btn flex-1 py-1.5 text-center border-b-2 border-transparent hover:text-emerald-600 hover:bg-slate-50" data-tab="tab-chart">
+        Grafik
+      </button>
+      <button class="tab-btn flex-1 py-1.5 text-center border-b-2 border-transparent hover:text-emerald-600 hover:bg-slate-50" data-tab="tab-meta">
+        Metode
+      </button>
+    </div>
+
+    <!-- Scrollable Tab Content Body -->
+    <div class="flex-1 min-h-0 overflow-y-auto p-3 space-y-2.5">
+      
+      <!-- TAB 1: LEGENDA & KRITERIA -->
+      <div id="tab-legend" class="tab-pane space-y-2.5 text-xs">
+        <div>
+          <h2 class="font-bold text-slate-800 text-xs mb-1.5 uppercase tracking-wide text-slate-500">Kelas Kesesuaian Lahan (MCE)</h2>
+          <div class="space-y-1.5">
+            <div class="p-2 rounded-lg border border-emerald-200 bg-emerald-50 flex items-start gap-2.5">
+              <div class="w-4 h-4 rounded bg-emerald-700 mt-0.5 shrink-0 shadow-sm border border-emerald-800"></div>
+              <div class="flex-1">
+                <div class="font-bold text-emerald-950 flex justify-between text-[11px]">
+                  <span>S1 - Sangat Sesuai (3.25 - 4.00)</span>
+                  <span class="text-emerald-800 font-semibold">36.468 Ha (1.1%)</span>
+                </div>
+                <p class="text-[10px] text-emerald-800 mt-0.5 leading-tight">
+                  Biofisik ideal (300-800 mdpl, hujan 1500-2500 mm). Sangat produktif untuk kopi mutu tinggi.
+                </p>
+              </div>
+            </div>
+
+            <div class="p-2 rounded-lg border border-lime-200 bg-lime-50 flex items-start gap-2.5">
+              <div class="w-4 h-4 rounded bg-lime-500 mt-0.5 shrink-0 shadow-sm border border-lime-600"></div>
+              <div class="flex-1">
+                <div class="font-bold text-lime-950 flex justify-between text-[11px]">
+                  <span>S2 - Cukup Sesuai (2.50 - 3.24)</span>
+                  <span class="text-lime-800 font-semibold">1.022.085 Ha (31.8%)</span>
+                </div>
+                <p class="text-[10px] text-lime-800 mt-0.5 leading-tight">
+                  Zona komoditas utama (100-300 / 800-1000 mdpl). Pembatas ringan, produktivitas tinggi.
+                </p>
+              </div>
+            </div>
+
+            <div class="p-2 rounded-lg border border-amber-200 bg-amber-50 flex items-start gap-2.5">
+              <div class="w-4 h-4 rounded bg-amber-400 mt-0.5 shrink-0 shadow-sm border border-amber-500"></div>
+              <div class="flex-1">
+                <div class="font-bold text-amber-950 flex justify-between text-[11px]">
+                  <span>S3 - Sesuai Marjinal (1.75 - 2.49)</span>
+                  <span class="text-amber-800 font-semibold">2.137.572 Ha (66.5%)</span>
+                </div>
+                <p class="text-[10px] text-amber-800 mt-0.5 leading-tight">
+                  Dataran rendah (< 100 mdpl) atau tanah liat berat. Butuh perbaikan drainase & naungan.
+                </p>
+              </div>
+            </div>
+
+            <div class="p-2 rounded-lg border border-red-200 bg-red-50 flex items-start gap-2.5">
+              <div class="w-4 h-4 rounded bg-red-500 mt-0.5 shrink-0 shadow-sm border border-red-600"></div>
+              <div class="flex-1">
+                <div class="font-bold text-red-950 flex justify-between text-[11px]">
+                  <span>N - Tidak Sesuai (< 1.75)</span>
+                  <span class="text-red-800 font-semibold">17.573 Ha (0.6%)</span>
+                </div>
+                <p class="text-[10px] text-red-800 mt-0.5 leading-tight">
+                  Puncak pegunungan curam (> 1.200 mdpl) atau zona resapan hujan ekstrem (> 3500 mm).
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-slate-200">
+          <h2 class="font-bold text-slate-800 text-xs mb-1.5 uppercase tracking-wide text-slate-500">Matriks Standar Biofisik (BBSDLP/FAO)</h2>
+          <div class="overflow-x-auto rounded border border-slate-200">
+            <table class="w-full text-[10px] text-left">
+              <thead class="bg-slate-100 font-semibold text-slate-700">
+                <tr>
+                  <th class="p-1 border-b">Parameter</th>
+                  <th class="p-1 border-b text-emerald-800">S1</th>
+                  <th class="p-1 border-b text-lime-800">S2</th>
+                  <th class="p-1 border-b text-amber-800">S3</th>
+                  <th class="p-1 border-b text-red-800">N</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 text-slate-600">
+                <tr>
+                  <td class="p-1 font-medium text-slate-800">Elevasi (35%)</td>
+                  <td class="p-1">300-800 m</td>
+                  <td class="p-1">100-300 / 800-1000</td>
+                  <td class="p-1">< 100 / 1000-1200</td>
+                  <td class="p-1">> 1200 m</td>
+                </tr>
+                <tr>
+                  <td class="p-1 font-medium text-slate-800">Hujan (35%)</td>
+                  <td class="p-1">1500-2500</td>
+                  <td class="p-1">1250-1500 / 2500-3000</td>
+                  <td class="p-1">1000-1250 / 3000-3500</td>
+                  <td class="p-1">> 3500 mm</td>
+                </tr>
+                <tr>
+                  <td class="p-1 font-medium text-slate-800">Tekstur (30%)</td>
+                  <td class="p-1">Loam</td>
+                  <td class="p-1">Clay Loam</td>
+                  <td class="p-1">Clay, Silty Clay</td>
+                  <td class="p-1">Sand</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: DATA DASAR (BASE LAYERS) -->
+      <div id="tab-base" class="tab-pane hidden space-y-2 text-xs">
+        <div>
+          <h2 class="font-bold text-slate-800 text-xs mb-1 uppercase tracking-wide text-slate-500">Unsur Peta Dasar (Base Layers)</h2>
+          <p class="text-[10px] text-slate-600 mb-1.5 leading-tight">
+            Data spasial dasar resmi penyusun analisis kesesuaian lahan Lampung:
+          </p>
+
+          <div class="space-y-1.5">
+            <!-- Admin -->
+            <div class="p-1.5 bg-slate-50 rounded border border-slate-200">
+              <div class="flex items-center justify-between mb-0.5">
+                <b class="text-slate-800 text-[10.5px] flex items-center gap-1.5">
+                  <span class="w-2.5 h-2.5 rounded border border-slate-700 bg-transparent"></span>
+                  Batas Administrasi BIG
+                </b>
+                <span class="bg-slate-200 text-slate-700 font-bold px-1.5 py-0.2 rounded text-[9px]">15 Daerah</span>
+              </div>
+              <p class="text-[9.5px] text-slate-600 leading-tight">Batas resmi 15 Kabupaten/Kota skala 1:50.000 BIG TASWIL 2023.</p>
+            </div>
+
+            <!-- Titik Puncak & Hipsografi -->
+            <div class="p-1.5 bg-slate-50 rounded border border-slate-200">
+              <div class="flex items-center justify-between mb-0.5">
+                <b class="text-slate-800 text-[10.5px] flex items-center gap-1.5">
+                  <span class="text-red-600 font-bold">▲</span>
+                  Puncak Gunung & Hipsografi
+                </b>
+                <span class="bg-red-100 text-red-800 font-bold px-1.5 py-0.2 rounded text-[9px]">11 Puncak</span>
+              </div>
+              <p class="text-[9.5px] text-slate-600 leading-tight">Gn. Pesagi (2.262m), Gn. Tanggamus (2.102m), serta 16.849 titik tinggi RBI 1:25.000 BIG.</p>
+            </div>
+
+            <!-- Pos Hujan BMKG -->
+            <div class="p-1.5 bg-slate-50 rounded border border-slate-200">
+              <div class="flex items-center justify-between mb-0.5">
+                <b class="text-slate-800 text-[10.5px] flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-sky-600 inline-block"></span>
+                  Stasiun Pos Hujan BMKG
+                </b>
+                <span class="bg-sky-100 text-sky-800 font-bold px-1.5 py-0.2 rounded text-[9px]">61 Pos</span>
+              </div>
+              <p class="text-[9.5px] text-slate-600 leading-tight">Jaringan stasiun meteorologi & pos pengamatan iklim BMKG Lampung (1991–2020).</p>
+            </div>
+
+            <!-- Isohyet -->
+            <div class="p-1.5 bg-slate-50 rounded border border-slate-200">
+              <div class="flex items-center justify-between mb-0.5">
+                <b class="text-slate-800 text-[10.5px] flex items-center gap-1.5">
+                  <span class="w-3 h-0.5 bg-sky-600 inline-block"></span>
+                  Garis Kontur Isohyet
+                </b>
+                <span class="bg-sky-100 text-sky-800 font-bold px-1.5 py-0.2 rounded text-[9px]">Int: 250 mm</span>
+              </div>
+              <p class="text-[9.5px] text-slate-600 leading-tight">Kontur sebaran curah hujan tahunan interpolasi CHIRPS v2.0 & BMKG.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: PERINGKAT DAERAH -->
+      <div id="tab-rankings" class="tab-pane hidden space-y-2 text-xs">
+        <div class="flex justify-between items-center mb-1">
+          <h2 class="font-bold text-slate-800 text-sm">Peringkat Potensi Kabupaten/Kota</h2>
+          <span class="text-[10px] text-slate-500">Klik baris untuk zoom</span>
+        </div>
+        <div class="overflow-x-auto rounded border border-slate-200">
+          <table class="w-full text-[11px] text-left">
+            <thead class="bg-slate-100 font-semibold text-slate-700">
+              <tr>
+                <th class="p-2 border-b">Daerah</th>
+                <th class="p-2 border-b text-right">Potensi S1+S2</th>
+                <th class="p-2 border-b text-right">Rasio (%)</th>
+                <th class="p-2 border-b text-center">Skor</th>
+              </tr>
+            </thead>
+            <tbody id="tableRankingsBody" class="divide-y divide-slate-100">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 3: GRAFIK STATISTIK -->
+      <div id="tab-chart" class="tab-pane hidden space-y-4 text-xs">
+        <div>
+          <h2 class="font-bold text-slate-800 text-sm mb-1">Perbandingan Luas Lahan Potensial (S1+S2)</h2>
+          <p class="text-[11px] text-slate-500 mb-2">Dalam satuan Hektar per Kabupaten/Kota</p>
+          <div class="h-64 bg-slate-50 p-2 rounded-lg border border-slate-200">
+            <canvas id="chartPotensi"></canvas>
+          </div>
+        </div>
+
+        <div>
+          <h2 class="font-bold text-slate-800 text-sm mb-1">Distribusi Proporsi Kelas Kesesuaian Provinsi</h2>
+          <div class="h-48 bg-slate-50 p-2 rounded-lg border border-slate-200 flex justify-center">
+            <canvas id="chartPie"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: METODOLOGI & SUMBER DATA -->
+      <div id="tab-meta" class="tab-pane hidden space-y-3 text-xs text-slate-600">
+        <div>
+          <h2 class="font-bold text-slate-800 text-sm mb-1">Metodologi Spatial Multi-Criteria (MCE)</h2>
+          <p class="leading-relaxed">
+            Penilaian awal kesesuaian lahan kopi robusta ini mengadopsi standar FAO (Framework for Land Evaluation) dan Petunjuk Teknis Balai Besar Litbang Sumberdaya Lahan Pertanian (BBSDLP/Kementan). Ketiga layer diharmonisasi pada sistem proyeksi <b>UTM Zona 48S (EPSG:32748)</b> dengan ukuran sel piksel 100 x 100 meter (1 Ha).
+          </p>
+        </div>
+
+        <div class="space-y-2 pt-2 border-t border-slate-200">
+          <h3 class="font-semibold text-slate-800">Sumber Data Terbuka:</h3>
+          <ul class="space-y-1 list-disc list-inside">
+            <li><b>Batas Administrasi:</b> Badan Informasi Geospasial (BIG) & Kepmendagri 2022.</li>
+            <li><b>Elevasi (DEM):</b> Copernicus DEM GLO-30 (AWS Open Data), resolusi spasial 30 meter.</li>
+            <li><b>Tekstur Tanah:</b> ISRIC SoilGrids 2.0 (Open Data License), fraksi sand, silt, clay kedalaman 0–30 cm model USDA segitiga tekstur.</li>
+            <li><b>Curah Hujan:</b> CHIRPS v2.0 Global Annual (Climate Hazards Center, UC Santa Barbara), komposit multi-tahun.</li>
+          </ul>
+        </div>
+
+        <div class="p-3 bg-amber-50 rounded-lg border border-amber-200 text-amber-900 text-[11px]">
+          <b>Batasan Penilaian Awal:</b> Penilaian biofisik ini mengkaji variabel makro (iklim, topografi, tekstur fisik). Evaluasi mikro lanjutan memerlukan uji kimia tanah laboratorium (pH, KTK, C-Organik) serta analisis kelerengan detil di petak kebun.
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Footer -->
+    <div class="p-3 border-t border-slate-200 bg-slate-50 text-[11px] text-slate-500 flex justify-between items-center">
+      <span>GIS Kopi Robusta &bull; Lampung</span>
+      <span class="font-mono text-[10px] bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded">EPSG:32748</span>
+    </div>
+  </aside>
+
+  <!-- MAP AREA -->
+  <main class="flex-1 h-full relative overflow-hidden bg-slate-200">
+    <div id="map"></div>
+
+    <!-- Floating Top-Right Controls -->
+    <div class="absolute top-3 right-3 z-[1000] bg-white/95 backdrop-blur-md rounded-lg p-2.5 shadow-lg border border-slate-300 text-xs w-52">
+      <div class="font-bold text-slate-800 mb-1.5 flex items-center justify-between text-[11px]">
+        <span>Pengaturan Layer</span>
+        <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+      </div>
+      
+        <!-- Basemap selection -->
+        <div class="mb-2">
+          <label class="block text-[9px] uppercase font-bold text-slate-400 mb-0.5">Basemap</label>
+          <select id="basemapSelect" class="w-full text-[11px] bg-slate-50 border border-slate-300 rounded px-1.5 py-1 font-medium focus:outline-none focus:ring-1 focus:ring-emerald-500">
+            <option value="esriLight">Esri Light Canvas (Bersih)</option>
+            <option value="osm">OpenStreetMap</option>
+            <option value="satellite">Esri Satellite (Satelit)</option>
+            <option value="topo">Esri Topographic</option>
+          </select>
+        </div>
+
+      <!-- Layer Checkboxes: Grouped -->
+      <div class="space-y-1 pt-1.5 border-t border-slate-200 text-[11px]">
+        <label class="block text-[9px] uppercase font-bold text-emerald-800 mb-0.5">Hasil Analisis Tematik</label>
+        <label class="flex items-center gap-1.5 cursor-pointer font-medium hover:text-emerald-700">
+          <input type="checkbox" id="chkSuitability" checked class="rounded text-emerald-600 focus:ring-emerald-500">
+          <span>Kesesuaian Kopi (MCE)</span>
+        </label>
+      </div>
+
+      <div class="space-y-1 pt-1.5 mt-1.5 border-t border-slate-200 text-[11px]">
+        <label class="block text-[9px] uppercase font-bold text-slate-500 mb-0.5">Data Batas Administrasi</label>
+        <label class="flex items-center gap-1.5 cursor-pointer font-medium hover:text-emerald-700">
+          <input type="checkbox" id="chkAdmin" checked class="rounded text-emerald-600 focus:ring-emerald-500">
+          <span>Batas Kabupaten (BIG)</span>
+        </label>
+      </div>
+
+      <div class="space-y-1 pt-1.5 mt-1.5 border-t border-slate-200 text-[11px]">
+        <label class="block text-[9px] uppercase font-bold text-red-800 mb-0.5">Hipsografi & Ketinggian</label>
+        <label class="flex items-center gap-1.5 cursor-pointer font-medium hover:text-red-700">
+          <input type="checkbox" id="chkPeaks" checked class="rounded text-red-600 focus:ring-red-500">
+          <span>Titik Puncak Gunung</span>
+        </label>
+      </div>
+
+      <div class="space-y-1 pt-1.5 mt-1.5 border-t border-slate-200 text-[11px]">
+        <label class="block text-[9px] uppercase font-bold text-sky-800 mb-0.5">Curah Hujan & Iklim</label>
+        <label class="flex items-center gap-1.5 cursor-pointer font-medium hover:text-sky-700">
+          <input type="checkbox" id="chkStations" checked class="rounded text-sky-600 focus:ring-sky-500">
+          <span>Pos Hujan BMKG (61 Titik)</span>
+        </label>
+        <label class="flex items-center gap-1.5 cursor-pointer font-medium hover:text-sky-700">
+          <input type="checkbox" id="chkIsohyet" class="rounded text-sky-600 focus:ring-sky-500">
+          <span>Garis Isohyet (Kontur)</span>
+        </label>
+        <label class="flex items-center gap-1.5 cursor-pointer font-medium hover:text-sky-700">
+          <input type="checkbox" id="chkRainZones" class="rounded text-sky-600 focus:ring-sky-500">
+          <span>Zona Agroklimat Hujan</span>
+        </label>
+      </div>
+
+      <!-- Opacity Slider -->
+      <div class="pt-1.5 mt-1.5 border-t border-slate-200">
+        <div class="flex justify-between text-[9px] text-slate-500 mb-0.5">
+          <span>Transparansi Zona MCE</span>
+          <span id="opacityVal">70%</span>
+        </div>
+        <input type="range" id="sliderOpacity" min="10" max="100" value="70" class="w-full h-1 bg-slate-200 rounded appearance-none cursor-pointer accent-emerald-600">
+      </div>
+    </div>
+
+    <!-- Floating Compact Legend (Bottom-Right) -->
+    <div class="absolute bottom-4 right-3 z-[1000] bg-white/95 backdrop-blur-md rounded-lg p-2 shadow-lg border border-slate-300 text-[11px] flex flex-wrap items-center gap-2 max-w-md">
+      <span class="font-bold text-slate-700 text-[10px] uppercase tracking-wider">Legenda:</span>
+      <div class="flex items-center gap-1">
+        <span class="w-3 h-3 rounded bg-[#15803d]"></span>
+        <span class="text-[10px] text-slate-700 font-medium">S1</span>
+      </div>
+      <div class="flex items-center gap-1">
+        <span class="w-3 h-3 rounded bg-[#84cc16]"></span>
+        <span class="text-[10px] text-slate-700 font-medium">S2</span>
+      </div>
+      <div class="flex items-center gap-1">
+        <span class="w-3 h-3 rounded bg-[#eab308]"></span>
+        <span class="text-[10px] text-slate-700 font-medium">S3</span>
+      </div>
+      <div class="flex items-center gap-1">
+        <span class="w-3 h-3 rounded bg-[#ef4444]"></span>
+        <span class="text-[10px] text-slate-700 font-medium">N</span>
+      </div>
+      <span class="text-slate-300">|</span>
+      <div class="flex items-center gap-1">
+        <span class="text-red-600 font-bold text-xs">▲</span>
+        <span class="text-[10px] text-slate-700 font-medium">Gunung</span>
+      </div>
+      <div class="flex items-center gap-1">
+        <span class="w-2.5 h-2.5 rounded-full bg-sky-600 inline-block border border-white"></span>
+        <span class="text-[10px] text-slate-700 font-medium">Pos BMKG</span>
+      </div>
+    </div>
+  </main>
+
+  <!-- Application Logic -->
+  <script src="app.js"></script>
+</body>
+</html>

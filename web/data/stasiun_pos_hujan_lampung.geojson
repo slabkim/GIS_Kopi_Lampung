@@ -1,0 +1,1171 @@
+{
+  "type": "FeatureCollection",
+  "name": "Stasiun_Pos_Hujan_Lampung_BMKG",
+  "crs": {
+    "type": "name",
+    "properties": {
+      "name": "urn:ogc:def:crs:OGC:1.3:CRS84"
+    }
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "id": 1,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          104.0833,
+          -5.0167
+        ]
+      },
+      "properties": {
+        "OBJECTID": 1,
+        "NAMA_STASIUN": "Pos Hujan Balik Bukit",
+        "KAB_KOTA": "Lampung Barat",
+        "CH_TAHUNAN_MM": 2780,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 2,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          104.3167,
+          -5.0503
+        ]
+      },
+      "properties": {
+        "OBJECTID": 2,
+        "NAMA_STASIUN": "Pos Hujan Sekincau",
+        "KAB_KOTA": "Lampung Barat",
+        "CH_TAHUNAN_MM": 2950,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 3,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          104.1667,
+          -5.0667
+        ]
+      },
+      "properties": {
+        "OBJECTID": 3,
+        "NAMA_STASIUN": "Pos Hujan Belalau",
+        "KAB_KOTA": "Lampung Barat",
+        "CH_TAHUNAN_MM": 2840,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 4,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          103.9833,
+          -4.9333
+        ]
+      },
+      "properties": {
+        "OBJECTID": 4,
+        "NAMA_STASIUN": "Pos Hujan Sukau",
+        "KAB_KOTA": "Lampung Barat",
+        "CH_TAHUNAN_MM": 2680,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 5,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          104.45,
+          -5.0333
+        ]
+      },
+      "properties": {
+        "OBJECTID": 5,
+        "NAMA_STASIUN": "Pos Hujan Way Petai (Sumberjaya)",
+        "KAB_KOTA": "Lampung Barat",
+        "CH_TAHUNAN_MM": 3100,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 6,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          104.3667,
+          -5.1
+        ]
+      },
+      "properties": {
+        "OBJECTID": 6,
+        "NAMA_STASIUN": "Pos Hujan Karang Agung",
+        "KAB_KOTA": "Lampung Barat",
+        "CH_TAHUNAN_MM": 2890,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 7,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          104.6225,
+          -5.4983
+        ]
+      },
+      "properties": {
+        "OBJECTID": 7,
+        "NAMA_STASIUN": "Pos Hujan Kota Agung",
+        "KAB_KOTA": "Tanggamus",
+        "CH_TAHUNAN_MM": 2850,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 8,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          104.7667,
+          -5.35
+        ]
+      },
+      "properties": {
+        "OBJECTID": 8,
+        "NAMA_STASIUN": "Pos Hujan Talang Padang",
+        "KAB_KOTA": "Tanggamus",
+        "CH_TAHUNAN_MM": 2920,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 9,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          104.65,
+          -5.3167
+        ]
+      },
+      "properties": {
+        "OBJECTID": 9,
+        "NAMA_STASIUN": "Pos Hujan Pulau Panggung",
+        "KAB_KOTA": "Tanggamus",
+        "CH_TAHUNAN_MM": 3150,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 10,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          104.55,
+          -5.45
+        ]
+      },
+      "properties": {
+        "OBJECTID": 10,
+        "NAMA_STASIUN": "Pos Hujan Wonosobo",
+        "KAB_KOTA": "Tanggamus",
+        "CH_TAHUNAN_MM": 2760,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 11,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          104.9333,
+          -5.6167
+        ]
+      },
+      "properties": {
+        "OBJECTID": 11,
+        "NAMA_STASIUN": "Pos Hujan Cukuh Balak",
+        "KAB_KOTA": "Tanggamus",
+        "CH_TAHUNAN_MM": 2420,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 12,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          103.9317,
+          -5.1972
+        ]
+      },
+      "properties": {
+        "OBJECTID": 12,
+        "NAMA_STASIUN": "Pos Hujan Krui",
+        "KAB_KOTA": "Pesisir Barat",
+        "CH_TAHUNAN_MM": 3200,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 13,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          103.75,
+          -4.85
+        ]
+      },
+      "properties": {
+        "OBJECTID": 13,
+        "NAMA_STASIUN": "Pos Hujan Lemong",
+        "KAB_KOTA": "Pesisir Barat",
+        "CH_TAHUNAN_MM": 3350,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 14,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          104.3667,
+          -5.6167
+        ]
+      },
+      "properties": {
+        "OBJECTID": 14,
+        "NAMA_STASIUN": "Pos Hujan Bengkunat",
+        "KAB_KOTA": "Pesisir Barat",
+        "CH_TAHUNAN_MM": 3050,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 15,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          103.95,
+          -5.2167
+        ]
+      },
+      "properties": {
+        "OBJECTID": 15,
+        "NAMA_STASIUN": "Pos Hujan Pesisir Tengah",
+        "KAB_KOTA": "Pesisir Barat",
+        "CH_TAHUNAN_MM": 3180,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 16,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.1833,
+          -5.2167
+        ]
+      },
+      "properties": {
+        "OBJECTID": 16,
+        "NAMA_STASIUN": "Stasiun Klimatologi Lampung",
+        "KAB_KOTA": "Pesawaran",
+        "CH_TAHUNAN_MM": 2450,
+        "TIPE_POS": "Stasiun Induk BMKG",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 17,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.1333,
+          -5.3833
+        ]
+      },
+      "properties": {
+        "OBJECTID": 17,
+        "NAMA_STASIUN": "Pos Hujan Gedong Tataan",
+        "KAB_KOTA": "Pesawaran",
+        "CH_TAHUNAN_MM": 2520,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 18,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2,
+          -5.5333
+        ]
+      },
+      "properties": {
+        "OBJECTID": 18,
+        "NAMA_STASIUN": "Pos Hujan Padang Cermin",
+        "KAB_KOTA": "Pesawaran",
+        "CH_TAHUNAN_MM": 2600,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 19,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.0333,
+          -5.3667
+        ]
+      },
+      "properties": {
+        "OBJECTID": 19,
+        "NAMA_STASIUN": "Pos Hujan Kedondong",
+        "KAB_KOTA": "Pesawaran",
+        "CH_TAHUNAN_MM": 2750,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 20,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          104.975,
+          -5.3583
+        ]
+      },
+      "properties": {
+        "OBJECTID": 20,
+        "NAMA_STASIUN": "Pos Hujan Pringsewu Kota",
+        "KAB_KOTA": "Pringsewu",
+        "CH_TAHUNAN_MM": 2400,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 21,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          104.9,
+          -5.3833
+        ]
+      },
+      "properties": {
+        "OBJECTID": 21,
+        "NAMA_STASIUN": "Pos Hujan Pagelaran",
+        "KAB_KOTA": "Pringsewu",
+        "CH_TAHUNAN_MM": 2580,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 22,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.05,
+          -5.3333
+        ]
+      },
+      "properties": {
+        "OBJECTID": 22,
+        "NAMA_STASIUN": "Pos Hujan Gadingrejo",
+        "KAB_KOTA": "Pringsewu",
+        "CH_TAHUNAN_MM": 2350,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 23,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.1783,
+          -5.2417
+        ]
+      },
+      "properties": {
+        "OBJECTID": 23,
+        "NAMA_STASIUN": "Stasiun Meteorologi Radin Inten II",
+        "KAB_KOTA": "Lampung Selatan",
+        "CH_TAHUNAN_MM": 2410,
+        "TIPE_POS": "Stasiun Meteorologi BMKG",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 24,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.5833,
+          -5.6
+        ]
+      },
+      "properties": {
+        "OBJECTID": 24,
+        "NAMA_STASIUN": "Pos Hujan Kalianda (Way Urang)",
+        "KAB_KOTA": "Lampung Selatan",
+        "CH_TAHUNAN_MM": 2150,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 25,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2615,
+          -5.3893
+        ]
+      },
+      "properties": {
+        "OBJECTID": 25,
+        "NAMA_STASIUN": "Pos Hujan Sidodadi",
+        "KAB_KOTA": "Lampung Selatan",
+        "CH_TAHUNAN_MM": 2380,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 26,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.7833,
+          -5.7333
+        ]
+      },
+      "properties": {
+        "OBJECTID": 26,
+        "NAMA_STASIUN": "Pos Hujan Ketapang",
+        "KAB_KOTA": "Lampung Selatan",
+        "CH_TAHUNAN_MM": 1850,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 27,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2167,
+          -5.2833
+        ]
+      },
+      "properties": {
+        "OBJECTID": 27,
+        "NAMA_STASIUN": "Pos Hujan Natar (Rejosari)",
+        "KAB_KOTA": "Lampung Selatan",
+        "CH_TAHUNAN_MM": 2320,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 28,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.7,
+          -5.55
+        ]
+      },
+      "properties": {
+        "OBJECTID": 28,
+        "NAMA_STASIUN": "Pos Hujan Palas (Lubuk Kamal)",
+        "KAB_KOTA": "Lampung Selatan",
+        "CH_TAHUNAN_MM": 2080,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 29,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.3106,
+          -5.4556
+        ]
+      },
+      "properties": {
+        "OBJECTID": 29,
+        "NAMA_STASIUN": "Stasiun Meteorologi Maritim Panjang",
+        "KAB_KOTA": "Kota Bandar Lampung",
+        "CH_TAHUNAN_MM": 2240,
+        "TIPE_POS": "Stasiun Maritim BMKG",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 30,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2184,
+          -5.4061
+        ]
+      },
+      "properties": {
+        "OBJECTID": 30,
+        "NAMA_STASIUN": "Pos Hujan Sumber Rejo Kemiling",
+        "KAB_KOTA": "Kota Bandar Lampung",
+        "CH_TAHUNAN_MM": 2480,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 31,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.3117,
+          -5.3622
+        ]
+      },
+      "properties": {
+        "OBJECTID": 31,
+        "NAMA_STASIUN": "Pos ARG Kampus ITERA",
+        "KAB_KOTA": "Kota Bandar Lampung",
+        "CH_TAHUNAN_MM": 2290,
+        "TIPE_POS": "Pos Hujan Otomatis (ARG)",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 32,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.3,
+          -5.1167
+        ]
+      },
+      "properties": {
+        "OBJECTID": 32,
+        "NAMA_STASIUN": "Pos Hujan Ganjar Agung",
+        "KAB_KOTA": "Kota Metro",
+        "CH_TAHUNAN_MM": 2180,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 33,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.3167,
+          -5.1333
+        ]
+      },
+      "properties": {
+        "OBJECTID": 33,
+        "NAMA_STASIUN": "Pos Hujan Rejo Mulyo",
+        "KAB_KOTA": "Kota Metro",
+        "CH_TAHUNAN_MM": 2210,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 34,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2167,
+          -4.95
+        ]
+      },
+      "properties": {
+        "OBJECTID": 34,
+        "NAMA_STASIUN": "Pos Hujan Gunung Sugih",
+        "KAB_KOTA": "Lampung Tengah",
+        "CH_TAHUNAN_MM": 2250,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 35,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.25,
+          -4.8833
+        ]
+      },
+      "properties": {
+        "OBJECTID": 35,
+        "NAMA_STASIUN": "Pos Hujan Terbanggi Besar",
+        "KAB_KOTA": "Lampung Tengah",
+        "CH_TAHUNAN_MM": 2300,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 36,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.05,
+          -5.0167
+        ]
+      },
+      "properties": {
+        "OBJECTID": 36,
+        "NAMA_STASIUN": "Pos Hujan Padang Ratu",
+        "KAB_KOTA": "Lampung Tengah",
+        "CH_TAHUNAN_MM": 2480,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 37,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          104.9833,
+          -5.2167
+        ]
+      },
+      "properties": {
+        "OBJECTID": 37,
+        "NAMA_STASIUN": "Pos Hujan Kalirejo",
+        "KAB_KOTA": "Lampung Tengah",
+        "CH_TAHUNAN_MM": 2550,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 38,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.5833,
+          -4.8333
+        ]
+      },
+      "properties": {
+        "OBJECTID": 38,
+        "NAMA_STASIUN": "Pos Hujan Rumbia",
+        "KAB_KOTA": "Lampung Tengah",
+        "CH_TAHUNAN_MM": 1980,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 39,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.4667,
+          -4.8667
+        ]
+      },
+      "properties": {
+        "OBJECTID": 39,
+        "NAMA_STASIUN": "Pos Hujan Seputih Banyak",
+        "KAB_KOTA": "Lampung Tengah",
+        "CH_TAHUNAN_MM": 2040,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 40,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.55,
+          -5.0667
+        ]
+      },
+      "properties": {
+        "OBJECTID": 40,
+        "NAMA_STASIUN": "Pos Hujan Sukadana",
+        "KAB_KOTA": "Lampung Timur",
+        "CH_TAHUNAN_MM": 2100,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 41,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.6833,
+          -5.1833
+        ]
+      },
+      "properties": {
+        "OBJECTID": 41,
+        "NAMA_STASIUN": "Pos Hujan Way Jepara",
+        "KAB_KOTA": "Lampung Timur",
+        "CH_TAHUNAN_MM": 2050,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 42,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.8167,
+          -5.3333
+        ]
+      },
+      "properties": {
+        "OBJECTID": 42,
+        "NAMA_STASIUN": "Pos Hujan Labuhan Maringgai",
+        "KAB_KOTA": "Lampung Timur",
+        "CH_TAHUNAN_MM": 1920,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 43,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.4833,
+          -4.9833
+        ]
+      },
+      "properties": {
+        "OBJECTID": 43,
+        "NAMA_STASIUN": "Pos Hujan Raman Utara",
+        "KAB_KOTA": "Lampung Timur",
+        "CH_TAHUNAN_MM": 2120,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 44,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.4167,
+          -5.25
+        ]
+      },
+      "properties": {
+        "OBJECTID": 44,
+        "NAMA_STASIUN": "Pos Hujan Sekampung Udik",
+        "KAB_KOTA": "Lampung Timur",
+        "CH_TAHUNAN_MM": 2220,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 45,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          104.8833,
+          -4.8167
+        ]
+      },
+      "properties": {
+        "OBJECTID": 45,
+        "NAMA_STASIUN": "Pos Hujan Kotabumi",
+        "KAB_KOTA": "Lampung Utara",
+        "CH_TAHUNAN_MM": 2350,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 46,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          104.5833,
+          -4.9
+        ]
+      },
+      "properties": {
+        "OBJECTID": 46,
+        "NAMA_STASIUN": "Pos Hujan Bukit Kemuning",
+        "KAB_KOTA": "Lampung Utara",
+        "CH_TAHUNAN_MM": 2720,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 47,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          104.75,
+          -4.8667
+        ]
+      },
+      "properties": {
+        "OBJECTID": 47,
+        "NAMA_STASIUN": "Pos Hujan Abung Barat",
+        "KAB_KOTA": "Lampung Utara",
+        "CH_TAHUNAN_MM": 2480,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 48,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          104.9167,
+          -4.6833
+        ]
+      },
+      "properties": {
+        "OBJECTID": 48,
+        "NAMA_STASIUN": "Pos Hujan Sungkai Selatan",
+        "KAB_KOTA": "Lampung Utara",
+        "CH_TAHUNAN_MM": 2200,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 49,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          104.5333,
+          -4.5167
+        ]
+      },
+      "properties": {
+        "OBJECTID": 49,
+        "NAMA_STASIUN": "Pos Hujan Blambangan Umpu",
+        "KAB_KOTA": "Way Kanan",
+        "CH_TAHUNAN_MM": 2380,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 50,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          104.5,
+          -4.65
+        ]
+      },
+      "properties": {
+        "OBJECTID": 50,
+        "NAMA_STASIUN": "Pos Hujan Baradatu",
+        "KAB_KOTA": "Way Kanan",
+        "CH_TAHUNAN_MM": 2550,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 51,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          104.4167,
+          -4.75
+        ]
+      },
+      "properties": {
+        "OBJECTID": 51,
+        "NAMA_STASIUN": "Pos Hujan Banjit",
+        "KAB_KOTA": "Way Kanan",
+        "CH_TAHUNAN_MM": 2820,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 52,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          104.75,
+          -4.3833
+        ]
+      },
+      "properties": {
+        "OBJECTID": 52,
+        "NAMA_STASIUN": "Pos Hujan Pakuan Ratu",
+        "KAB_KOTA": "Way Kanan",
+        "CH_TAHUNAN_MM": 2180,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 53,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.25,
+          -4.4667
+        ]
+      },
+      "properties": {
+        "OBJECTID": 53,
+        "NAMA_STASIUN": "Pos Hujan Menggala",
+        "KAB_KOTA": "Tulang Bawang",
+        "CH_TAHUNAN_MM": 2100,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 54,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.3167,
+          -4.3667
+        ]
+      },
+      "properties": {
+        "OBJECTID": 54,
+        "NAMA_STASIUN": "Pos Hujan Banjar Agung",
+        "KAB_KOTA": "Tulang Bawang",
+        "CH_TAHUNAN_MM": 2080,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 55,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.8,
+          -4.4
+        ]
+      },
+      "properties": {
+        "OBJECTID": 55,
+        "NAMA_STASIUN": "Pos Hujan Rawajitu Selatan",
+        "KAB_KOTA": "Tulang Bawang",
+        "CH_TAHUNAN_MM": 1820,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 56,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.0833,
+          -4.4833
+        ]
+      },
+      "properties": {
+        "OBJECTID": 56,
+        "NAMA_STASIUN": "Pos Hujan Panaragan",
+        "KAB_KOTA": "Tulang Bawang Barat",
+        "CH_TAHUNAN_MM": 2180,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 57,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.1333,
+          -4.6
+        ]
+      },
+      "properties": {
+        "OBJECTID": 57,
+        "NAMA_STASIUN": "Pos Hujan Tumijajar",
+        "KAB_KOTA": "Tulang Bawang Barat",
+        "CH_TAHUNAN_MM": 2220,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 58,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.1167,
+          -4.3167
+        ]
+      },
+      "properties": {
+        "OBJECTID": 58,
+        "NAMA_STASIUN": "Pos Hujan Gunung Terang",
+        "KAB_KOTA": "Tulang Bawang Barat",
+        "CH_TAHUNAN_MM": 2050,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 59,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.4167,
+          -4.0167
+        ]
+      },
+      "properties": {
+        "OBJECTID": 59,
+        "NAMA_STASIUN": "Pos Hujan Mesuji Timur",
+        "KAB_KOTA": "Mesuji",
+        "CH_TAHUNAN_MM": 1950,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 60,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.2167,
+          -4.1167
+        ]
+      },
+      "properties": {
+        "OBJECTID": 60,
+        "NAMA_STASIUN": "Pos Hujan Simpang Pematang",
+        "KAB_KOTA": "Mesuji",
+        "CH_TAHUNAN_MM": 2050,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 61,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.35,
+          -4.0833
+        ]
+      },
+      "properties": {
+        "OBJECTID": 61,
+        "NAMA_STASIUN": "Pos Hujan Tanjung Raya",
+        "KAB_KOTA": "Mesuji",
+        "CH_TAHUNAN_MM": 1980,
+        "TIPE_POS": "Pos Hujan Kerjasama",
+        "SUMBER": "BMKG Stasiun Klimatologi Lampung"
+      }
+    }
+  ]
+}
