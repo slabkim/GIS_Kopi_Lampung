@@ -26,3 +26,7 @@ desktop.ini
 # Environment variables
 .env
 .env.*
+
+# Local design reference and source images
+/[Dd]esign.md
+/DesignGuide/

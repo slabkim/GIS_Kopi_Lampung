@@ -56,6 +56,11 @@
   };
   const kelasDariSkor = (s) => (s >= 3.25 ? 4 : s >= 2.5 ? 3 : s >= 1.75 ? 2 : 1);
 
+  const changeLabel = difference => {
+    const rounded = Number(difference.toFixed(2));
+    return `${rounded > 0 ? "+" : ""}${fmt(rounded, 2)} poin persentase`;
+  };
+
   const computePeriod = (rain) => {
     const { width: W, height: H, kab, sdem, ssoil, row_ha, kab_names } = G;
     const n = W * H;
@@ -78,6 +83,8 @@
       name: o.name, total: o.total,
       s1: o.s[4], s2: o.s[3], s3: o.s[2], n: o.s[1],
       pot: o.total ? ((o.s[4] + o.s[3]) / o.total) * 100 : 0,
+      s1p: o.total ? o.s[4] / o.total * 100 : 0,
+      s2p: o.total ? o.s[3] / o.total * 100 : 0,
       s3p: o.total ? (o.s[2] / o.total) * 100 : 0,
       np: o.total ? (o.s[1] / o.total) * 100 : 0,
       ch: o.cnt ? o.rainSum / o.cnt : 0,
@@ -127,30 +134,32 @@
   const updatePanel = () => {
     const p = periods[curIdx];
     $("dynYearLabel").innerText = p.year;
-    $("dynYearBadge").innerText = p.type === "input" ? "DATA INPUT BARU" : "CHIRPS (riil)";
-    $("dynYearBadge").className = "text-[9px] font-bold px-1.5 py-0.5 rounded " +
-      (p.type === "input" ? "bg-fuchsia-600 text-white animate-pulse" : "bg-sky-100 text-sky-800");
+    $("dynYearBadge").innerText = p.type === "input" ? "Data tambahan" : "Data CHIRPS";
+    $("dynYearBadge").dataset.source = p.type;
     $("dynSlider").max = periods.length - 1;
     $("dynSlider").value = curIdx;
     $("dynTicks").innerHTML = periods.map((q, i) =>
       `<span class="${i === curIdx ? "font-bold text-emerald-700" : ""} ${q.type === "input" ? "text-fuchsia-600" : ""}">${q.year}</span>`).join("");
     $("dynStatCH").innerText = `${fmt(p.prov.ch)} mm`;
-    $("dynStatPot").innerText = `${fmt(p.prov.pot, 1)}%`;
-    $("dynStatPotHa").innerText = `${fmt((p.prov.s1 + p.prov.s2) / 1000, 0)} rb Ha`;
     const prev = periods[curIdx - 1];
-    if (prev) {
-      const dlt = p.prov.pot - prev.prov.pot;
-      $("dynStatDelta").innerHTML = `<span class="${dlt >= 0 ? "text-emerald-700" : "text-red-600"}">${dlt >= 0 ? "▲" : "▼"} ${fmt(Math.abs(dlt), 1)} poin</span> vs ${prev.year}`;
-    } else $("dynStatDelta").innerText = "periode awal";
+    for (const key of ["s1", "s2"]) {
+      const code = key.toUpperCase();
+      const pct = key + "p";
+      $("dynStat" + code).innerText = `${fmt(p.prov[pct], 2)}%`;
+      $("dynArea" + code).innerText = `${fmt(p.prov[key])} ha`;
+      $("dynDelta" + code).innerText = prev
+        ? `${changeLabel(p.prov[pct] - prev.prov[pct])} dari ${prev.year}`
+        : "Tahun pertama";
+    }
     // legenda
     if (mode === "kelas") {
       $("dynLegend").innerHTML = [4, 3, 2, 1].map((c) =>
         `<span class="flex items-center gap-1"><span class="w-3 h-3 rounded-sm" style="background:${KELAS[c].hex}"></span>${KELAS[c].kode}</span>`).join("") +
-        `<span class="text-slate-400">| Skor berbobot 0,35E+0,35H+0,30T</span>`;
+        `<span class="text-slate-400">| Bobot: ketinggian 35%, hujan 35%, tanah 30%</span>`;
     } else {
       $("dynLegend").innerHTML = HUJAN_KLAS.map((k) =>
         `<span class="flex items-center gap-0.5"><span class="w-3 h-3 rounded-sm border border-slate-300" style="background:${k.hex}"></span>${k.label}</span>`).join("") +
-        `<span class="text-slate-400">mm/th · interval sama 500 mm</span>`;
+        `<span class="text-slate-400">mm per tahun · selang 500 mm</span>`;
     }
     updateTrendHighlight();
     renderDSS();
@@ -170,10 +179,11 @@
     const data = {
       labels,
       datasets: [
-        { label: "S1+S2 (%)", data: periods.map((p) => +p.prov.pot.toFixed(2)), borderColor: "#15803d", backgroundColor: "#15803d", tension: 0.25, yAxisID: "y" },
+        { label: "S1 (%)", data: periods.map(p => +p.prov.s1p.toFixed(2)), borderColor: "#15803d", backgroundColor: "#15803d", tension: 0.25, yAxisID: "y" },
+        { label: "S2 (%)", data: periods.map(p => +p.prov.s2p.toFixed(2)), borderColor: "#84cc16", backgroundColor: "#84cc16", tension: 0.25, yAxisID: "y" },
         { label: "S3 (%)", data: periods.map((p) => +p.prov.s3p.toFixed(2)), borderColor: "#eab308", backgroundColor: "#eab308", tension: 0.25, yAxisID: "y" },
         { label: "N (%)", data: periods.map((p) => +p.prov.np.toFixed(2)), borderColor: "#ef4444", backgroundColor: "#ef4444", tension: 0.25, yAxisID: "y" },
-        { label: "CH rata-rata (mm)", data: periods.map((p) => Math.round(p.prov.ch)), borderColor: "#0284c7", backgroundColor: "#0284c7", borderDash: [5, 4], tension: 0.25, yAxisID: "y2" },
+        { label: "Rata-rata hujan (mm)", data: periods.map((p) => Math.round(p.prov.ch)), borderColor: "#0284c7", backgroundColor: "#0284c7", borderDash: [5, 4], tension: 0.25, yAxisID: "y2" },
       ],
     };
     if (trendChart) { trendChart.data = data; trendChart.update(); return; }
@@ -209,8 +219,9 @@
     const data = {
       labels,
       datasets: [
-        { type: "bar", label: "S1+S2 (%)", data: periods.map((p) => +p.kab[ki].pot.toFixed(1)), backgroundColor: periods.map((p, i) => (i === curIdx ? "#15803d" : p.type === "input" ? "#d946ef" : "#86efac")), yAxisID: "y" },
-        { type: "line", label: "CH (mm)", data: periods.map((p) => Math.round(p.kab[ki].ch)), borderColor: "#0284c7", backgroundColor: "#0284c7", yAxisID: "y2", tension: 0.25 },
+        { type: "bar", label: "S1 (%)", data: periods.map(p => +p.kab[ki].s1p.toFixed(2)), borderColor: "#15803d", backgroundColor: "#15803d", borderWidth: periods.map((_, i) => i === curIdx ? 2 : 0), yAxisID: "y" },
+        { type: "bar", label: "S2 (%)", data: periods.map(p => +p.kab[ki].s2p.toFixed(2)), borderColor: "#84cc16", backgroundColor: "#84cc16", borderWidth: periods.map((_, i) => i === curIdx ? 2 : 0), yAxisID: "y" },
+        { type: "line", label: "Hujan (mm)", data: periods.map((p) => Math.round(p.kab[ki].ch)), borderColor: "#0284c7", backgroundColor: "#0284c7", yAxisID: "y2", tension: 0.25 },
       ],
     };
     if (kabChart) { kabChart.data = data; kabChart.update("none"); return; }
@@ -230,9 +241,9 @@
 
   // ---------------- DSS ----------------
   const kategori = (pot) =>
-    pot >= 50 ? { t: "Prioritas I", d: "Sentra pengembangan: ekstensifikasi & peremajaan kebun, alokasi bibit unggul", c: "bg-emerald-600" }
-      : pot >= 20 ? { t: "Prioritas II", d: "Intensifikasi bersyarat: naungan, drainase, pupuk organik", c: "bg-lime-500" }
-        : { t: "Prioritas III", d: "Bukan sentra robusta: diversifikasi komoditas lain", c: "bg-amber-500" };
+    pot >= 50 ? { t: "Prioritas I", d: "Prioritaskan perluasan kebun, peremajaan tanaman, dan bantuan bibit unggul.", c: "bg-emerald-600" }
+      : pot >= 20 ? { t: "Prioritas II", d: "Perbaiki kebun yang ada dengan naungan, saluran air, dan pupuk organik.", c: "bg-lime-500" }
+        : { t: "Prioritas III", d: "Pertimbangkan tanaman lain yang lebih sesuai.", c: "bg-amber-500" };
 
   const renderDSS = () => {
     const body = $("dssBody");
@@ -243,28 +254,24 @@
       const series = periods.map((q) => q.kab[i].pot);
       const minPot = Math.min(...series), maxPot = Math.max(...series);
       const prev = periods[curIdx - 1];
-      const delta = prev ? k.pot - prev.kab[i].pot : 0;
-      return { ...k, i, minPot, maxPot, delta, kat: kategori(k.pot), stabil: maxPot - minPot < 10 };
+      const previous = prev?.kab[i];
+      return { ...k, i, minPot, maxPot, previous, kat: kategori(k.pot), stabil: maxPot - minPot < 10 };
     }).sort((a, b) => b.pot - a.pot || b.skor - a.skor);
     body.innerHTML = rows.map((r, idx) => `
       <tr class="hover:bg-emerald-50 cursor-pointer" data-name="${r.name}">
         <td class="p-1.5 font-bold text-slate-500">${idx + 1}</td>
         <td class="p-1.5"><b class="text-slate-800">${shortName(r.name)}</b>
           <div class="text-[9px] text-slate-500 leading-tight">${r.kat.d}</div></td>
-        <td class="p-1.5 text-right font-semibold">${fmt(r.pot, 1)}%
-          <div class="text-[9px] ${r.delta > 0.05 ? "text-emerald-700" : r.delta < -0.05 ? "text-red-600" : "text-slate-400"}">${r.delta > 0.05 ? "▲" : r.delta < -0.05 ? "▼" : "•"} ${fmt(Math.abs(r.delta), 1)}</div></td>
+        ${["s1p", "s2p"].map(key => `<td class="p-1.5 text-right font-semibold">${fmt(r[key], 2)}%
+          <div class="text-[9px] text-slate-500">${r.previous ? changeLabel(r[key] - r.previous[key]) : "Tahun pertama"}</div></td>`).join("")}
         <td class="p-1.5 text-center"><span class="text-[9px] text-white font-bold px-1.5 py-0.5 rounded ${r.kat.c}">${r.kat.t}</span>
-          <div class="text-[9px] text-slate-500 mt-0.5">${r.stabil ? "stabil" : "fluktuatif"} (${fmt(r.minPot, 0)}–${fmt(r.maxPot, 0)}%)</div></td>
+          <div class="text-[9px] text-slate-500 mt-0.5">${r.stabil ? "stabil" : "berubah-ubah"} (${fmt(r.minPot, 0)}–${fmt(r.maxPot, 0)}%)</div></td>
       </tr>`).join("");
     body.querySelectorAll("tr").forEach((tr) => tr.addEventListener("click", () => {
       const sel = $("districtSelect");
       sel.value = tr.dataset.name;
       sel.dispatchEvent(new Event("change"));
     }));
-    const p1 = rows.filter((r) => r.kat.t === "Prioritas I");
-    $("dssSummary").innerHTML = `Tahun <b>${p.year}</b>: <b>${p1.length}</b> daerah masuk Prioritas I
-      (${p1.map((r) => shortName(r.name)).join(", ") || "-"}). Potensi S1+S2 provinsi <b>${fmt(p.prov.pot, 1)}%</b>
-      (${fmt((p.prov.s1 + p.prov.s2) / 1000)} ribu Ha), CH rata-rata <b>${fmt(p.prov.ch)} mm</b>.`;
   };
 
   // ---------------- Input periode baru ----------------
@@ -297,7 +304,7 @@
     // ganti jika tahun sama sudah ada sebagai input
     periods = periods.filter((p) => !(p.type === "input" && p.year === rec.year));
     if (periods.some((p) => p.year === rec.year && p.type === "baseline")) {
-      alert(`Tahun ${rec.year} sudah ada sebagai data baseline CHIRPS. Gunakan tahun lain (mis. 2024/2025).`);
+      alert(`Tahun ${rec.year} sudah memiliki data CHIRPS. Pilih tahun lain.`);
       return false;
     }
     periods.push({ year: rec.year, type: "input", sumber: rec.sumber, rec, rain, ...res });
@@ -327,7 +334,7 @@
           <button class="text-[9px] px-1.5 py-0.5 bg-white border rounded hover:bg-slate-50" data-show="${p.year}">Lihat</button>
           <button class="text-[9px] px-1.5 py-0.5 bg-red-50 text-red-700 border border-red-200 rounded hover:bg-red-100" data-del="${p.year}">Hapus</button>
         </span>
-      </div>`).join("") : `<p class="text-[10px] text-slate-400 italic">Belum ada periode input.</p>`;
+      </div>`).join("") : `<p class="text-[10px] text-slate-400 italic">Belum ada tahun tambahan.</p>`;
     el.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", () => {
       const y = +b.dataset.del;
       periods = periods.filter((p) => !(p.type === "input" && p.year === y));
@@ -379,7 +386,7 @@
       if (!f) return;
       const txt = await f.text();
       const { vals, matched } = parseCSV(txt);
-      $("dynCsvInfo").innerHTML = `<b>${matched}/${G.kab_names.length}</b> kabupaten terbaca dari <i>${f.name}</i>. Nilai ditampilkan di tabel manual (bisa diedit).`;
+      $("dynCsvInfo").innerHTML = `<b>${matched}/${G.kab_names.length}</b> daerah cocok dengan data di <i>${f.name}</i>. Periksa atau ubah nilainya di tabel.`;
       const base = latestBaseline().kab.map((k) => k.ch);
       fillManualTable(vals.map((v, i) => v || base[i]));
       $("dynCsvFile").dataset.loaded = "1";
@@ -389,27 +396,27 @@
 
     $("dynBtnSubmit").addEventListener("click", () => {
       const year = parseInt($("dynInYear").value, 10);
-      if (!(year >= 1981 && year <= 2100)) { alert("Tahun tidak valid"); return; }
+      if (!(year >= 1981 && year <= 2100)) { alert("Masukkan tahun antara 1981 dan 2100."); return; }
       const m = document.querySelector("input[name=dynMetode]:checked").value;
       let rec;
       if (m === "skenario") {
         const pct = +$("dynPct").value;
-        rec = { year, metode: "skenario", pct, sumber: `Skenario CH ${pct > 0 ? "+" : ""}${pct}% dari ${latestBaseline().year}` };
+        rec = { year, metode: "skenario", pct, sumber: `Skenario hujan ${pct > 0 ? "+" : ""}${pct}% dari ${latestBaseline().year}` };
       } else {
-        if (m === "csv" && !$("dynCsvFile").dataset.loaded) { alert("Pilih file CSV terlebih dahulu"); return; }
+        if (m === "csv" && !$("dynCsvFile").dataset.loaded) { alert("Pilih berkas CSV sebelum menghitung."); return; }
         const kab = new Array(G.kab_names.length).fill(0);
         $("dynManualBody").querySelectorAll("input").forEach((inp) => { kab[+inp.dataset.k] = parseFloat(inp.value) || 0; });
-        rec = { year, metode: "kabupaten", kab, sumber: m === "csv" ? "Upload CSV per kabupaten" : "Input manual per kabupaten" };
+        rec = { year, metode: "kabupaten", kab, sumber: m === "csv" ? "CSV per daerah" : "Diisi lewat tabel" };
       }
       if (addPeriod(rec)) {
         $("dynInYear").value = Math.max(...periods.map((p) => p.year)) + 1;
         if (!$("chkDinamis").checked) { $("chkDinamis").checked = true; $("chkDinamis").dispatchEvent(new Event("change")); }
-        flash(`Periode ${year} ditambahkan → peta, grafik tren & DSS diperbarui`);
+        flash(`Data ${year} ditambahkan. Peta, grafik, dan prioritas sudah diperbarui.`);
       }
     });
 
     $("dynBtnReset").addEventListener("click", () => {
-      if (!confirm("Hapus semua periode hasil input?")) return;
+      if (!confirm("Hapus semua tahun yang Anda tambahkan di browser ini? Data CHIRPS tetap tersedia.")) return;
       periods = periods.filter((p) => p.type === "baseline");
       saveInputs(); renderTrend(); renderInputList(); setPeriod(periods.length - 1);
     });
@@ -534,10 +541,11 @@
       if (chkS && chkS.checked) { chkS.checked = false; chkS.dispatchEvent(new Event("change")); }
     } catch (err) {
       console.error("Gagal memuat modul dinamis:", err);
-      $("dynYearLabel").innerText = "data dinamis gagal dimuat";
+      $("dynYearLabel").innerText = "Data tahunan gagal dimuat";
     }
   };
 
-  const wait = () => (window.kopiMap ? init() : setTimeout(wait, 100));
-  document.addEventListener("DOMContentLoaded", wait);
+  document.addEventListener("DOMContentLoaded", () => {
+    if (window.kopiMap) init();
+  });
 })();

@@ -76,10 +76,10 @@ if HAS_GDAL:
         }
 
         suit_labels = {
-            4: ("S1 - Sangat Sesuai", "#15803d", "Kondisi fisik ideal (300-800 mdpl, hujan 1500-2500 mm, tekstur lempung subur). Sangat direkomendasikan untuk pengembangan kebun kopi mutu tinggi / specialty."),
-            3: ("S2 - Cukup Sesuai", "#84cc16", "Kondisi fisik baik dengan pembatas minor (elevasi sedang atau hujan musiman). Produktivitas tinggi jika didukung pemupukan berimbang dan pohon naungan."),
-            2: ("S3 - Sesuai Marjinal", "#eab308", "Kondisi fisik marjinal (dataran rendah < 100 mdpl atau tanah liat berat). Memerlukan perbaikan aerasi tanah, penambahan bahan organik, dan manajemen drainase."),
-            1: ("N - Tidak Sesuai", "#ef4444", "Kondisi biofisik tidak mendukung budidaya kopi robusta (dataran sangat tinggi curam > 1200 mdpl atau zona resapan hujan ekstrem > 3500 mm).")
+            4: ("S1 - Sangat Sesuai", "#15803d", "Lahan sangat sesuai untuk robusta. Kondisi idealnya meliputi tanah lempung, ketinggian 300–800 mdpl, dan hujan 1.500–2.500 mm per tahun."),
+            3: ("S2 - Cukup Sesuai", "#84cc16", "Lahan cukup sesuai untuk robusta. Pemupukan berimbang dan pohon naungan dapat membantu pertumbuhan tanaman."),
+            2: ("S3 - Sesuai Marjinal", "#eab308", "Lahan memiliki kendala, misalnya dataran rendah atau tanah liat berat. Tambahkan bahan organik dan perbaiki aliran air serta udara di dalam tanah."),
+            1: ("N - Tidak Sesuai", "#ef4444", "Kondisi lahan tidak sesuai untuk robusta, misalnya pada lereng curam di atas 1.200 mdpl atau daerah dengan hujan lebih dari 3.500 mm per tahun.")
         }
 
         def get_district_at(lat, lon):
@@ -105,7 +105,7 @@ if HAS_GDAL:
             if 0 <= col < cols and 0 <= row < rows:
                 elev = float(dem_arr[row, col])
                 if elev <= -9990 or np.isnan(elev):
-                    return {"valid": False, "msg": "Koordinat berada di luar daratan Provinsi Lampung (perairan/laut)."}
+                    return {"valid": False, "msg": "Titik ini berada di luar daratan Lampung. Pilih titik di darat."}
                 
                 rain = float(rain_arr[row, col])
                 soil_code = int(soil_arr[row, col])
@@ -130,7 +130,7 @@ if HAS_GDAL:
                     "skor_mce": round(score, 2),
                     "rekomendasi": desc
                 }
-            return {"valid": False, "msg": "Koordinat di luar cakupan peta Lampung."}
+            return {"valid": False, "msg": "Titik ini di luar area peta. Pilih titik di Lampung."}
 
         raster_engine = query_pixel
     except Exception as e:
@@ -171,7 +171,7 @@ class WebGISRequestHandler(http.server.SimpleHTTPRequestHandler):
                     self.send_response(503)
                     self.send_header('Content-Type', 'application/json; charset=utf-8')
                     self.end_headers()
-                    self.wfile.write(json.dumps({"valid": False, "msg": "Raster engine (GDAL) tidak aktif"}).encode('utf-8'))
+                    self.wfile.write(json.dumps({"valid": False, "msg": "Data lahan per titik belum tersedia. Coba lagi nanti."}).encode('utf-8'))
                     return
                 res_data = raster_engine(lat, lon)
                 

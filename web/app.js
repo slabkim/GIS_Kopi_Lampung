@@ -17,7 +17,7 @@ document.addEventListener("DOMContentLoaded", () => {
       center: [-4.9, 105.1],
       zoom: 9,
       zoomControl: false,
-      attributionControl: false // Disable intrusive default Leaflet watermark
+      attributionControl: true
     });
 
     // Custom Zoom Control at Top Left
@@ -94,15 +94,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const getDesc = (kode) => {
     switch (kode) {
-      case 4: return "Kondisi fisik ideal (300-800 mdpl, hujan 1500-2500 mm, lempung subur). Sangat direkomendasikan untuk kopi robusta mutu tinggi.";
-      case 3: return "Kondisi baik dengan pembatas minor. Produktivitas tinggi jika didukung manajemen naungan dan drainase tanah.";
-      case 2: return "Kondisi marjinal (dataran rendah < 100 mdpl atau tanah liat berat). Memerlukan pupuk organik dan rekayasa lahan intensif.";
-      case 1: return "Tidak cocok untuk kopi robusta (dataran tinggi curam > 1200 mdpl atau zona lindung hujan ekstrem).";
+      case 4: return "Ketinggian, hujan, dan tanahnya sangat sesuai untuk robusta.";
+      case 3: return "Lahan cukup sesuai untuk robusta. Atur naungan dan jaga agar air dapat mengalir.";
+      case 2: return "Lahan memiliki kendala, seperti ketinggian di bawah 100 mdpl atau tanah liat berat. Perlu bahan organik dan perbaikan kondisi lahan.";
+      case 1: return "Ketinggian atau curah hujan di lokasi ini tidak mendukung budidaya robusta.";
       default: return "";
     }
   };
 
-  // Point Identify Tool (Inspeksi Koordinat Eksak Titik)
+  // Point Identify Tool (Data lahan di titik ini Titik)
   const identifyPoint = async (lat, lon) => {
     // 1. Create or move inspection pin marker
     const pinIcon = L.divIcon({
@@ -129,7 +129,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const loadingHtml = `
       <div class="p-3 text-xs flex items-center gap-2 text-slate-700 font-sans">
         <span class="w-3.5 h-3.5 rounded-full border-2 border-emerald-600 border-t-transparent animate-spin inline-block"></span>
-        <span>Menginspeksi data DEM & iklim koordinat...</span>
+        <span>Memuat data lahan di titik ini…</span>
       </div>
     `;
     identifyMarker.bindPopup(loadingHtml, { offset: [0, -6] }).openPopup();
@@ -150,7 +150,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!data.valid) {
         identifyMarker.bindPopup(`
           <div class="p-3 text-xs font-sans text-slate-600">
-            <b class="text-amber-800 block mb-1">Informasi Titik:</b>
+            <b class="text-amber-800 block mb-1">Titik yang dipilih</b>
             <p>${data.msg}</p>
             <span class="text-[10px] text-slate-400 block mt-1">Koordinat: ${lat.toFixed(4)}°, ${lon.toFixed(4)}°</span>
           </div>
@@ -165,9 +165,9 @@ document.addEventListener("DOMContentLoaded", () => {
       document.getElementById("cardPointLocation").innerText = data.kabupaten;
       document.getElementById("cardPointCoords").innerText = `${data.lat.toFixed(4)}°, ${data.lon.toFixed(4)}°`;
       document.getElementById("cardPointElev").innerText = `${data.elevasi_mdpl} mdpl`;
-      document.getElementById("cardPointRain").innerText = `${Number(data.curah_hujan_mm).toLocaleString()} mm/th`;
+      document.getElementById("cardPointRain").innerText = `${Number(data.curah_hujan_mm).toLocaleString("id-ID")} mm/tahun`;
       document.getElementById("cardPointSoil").innerText = data.tekstur_tanah;
-      document.getElementById("cardPointScore").innerText = `${data.skor_mce} / 4.00`;
+      document.getElementById("cardPointScore").innerText = `${data.skor_mce} dari 4`;
       document.getElementById("cardPointDesc").innerText = data.rekomendasi;
 
       const badge = document.getElementById("cardPointClassBadge");
@@ -179,7 +179,7 @@ document.addEventListener("DOMContentLoaded", () => {
         <div class="p-3.5 text-xs font-sans max-w-xs">
           <div class="border-b pb-1.5 mb-2 flex items-center justify-between">
             <div>
-              <span class="text-[9px] font-bold text-sky-800 uppercase tracking-wider block">Inspeksi Koordinat Eksak</span>
+              <span class="text-[9px] font-bold text-sky-800 uppercase tracking-wider block">Data lahan di titik ini</span>
               <h3 class="font-bold text-slate-900 text-sm leading-tight">${data.kabupaten}</h3>
             </div>
             <span class="px-2 py-0.5 rounded text-[10px] font-bold text-white shadow-sm shrink-0" style="background-color: ${data.warna_hex}">
@@ -189,20 +189,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
           <div class="grid grid-cols-2 gap-1.5 bg-slate-50 p-2 rounded border border-slate-200 mb-2 text-[11px]">
             <div>
-              <span class="text-slate-500 block text-[9px] uppercase font-semibold">Elevasi Aktual</span>
+              <span class="text-slate-500 block text-[9px] uppercase font-semibold">Ketinggian</span>
               <b class="text-slate-900 text-xs">${data.elevasi_mdpl} mdpl</b>
             </div>
             <div>
-              <span class="text-slate-500 block text-[9px] uppercase font-semibold">Curah Hujan</span>
-              <b class="text-slate-900 text-xs">${Number(data.curah_hujan_mm).toLocaleString()} mm/th</b>
+              <span class="text-slate-500 block text-[9px] uppercase font-semibold">Curah hujan</span>
+              <b class="text-slate-900 text-xs">${Number(data.curah_hujan_mm).toLocaleString("id-ID")} mm/tahun</b>
             </div>
             <div class="col-span-2 pt-0.5 border-t border-slate-200/60">
-              <span class="text-slate-500 text-[9px] uppercase font-semibold block">Tekstur Tanah</span>
+              <span class="text-slate-500 text-[9px] uppercase font-semibold block">Tekstur tanah</span>
               <b class="text-slate-800 text-[10.5px]">${data.tekstur_tanah}</b>
             </div>
             <div class="col-span-2">
-              <span class="text-slate-500 text-[9px] uppercase font-semibold block">Skor MCE Koordinat</span>
-              <b class="text-emerald-700 text-xs">${data.skor_mce} / 4.00</b>
+              <span class="text-slate-500 text-[9px] uppercase font-semibold block">Skor kesesuaian</span>
+              <b class="text-emerald-700 text-xs">${data.skor_mce} dari 4</b>
             </div>
           </div>
 
@@ -213,12 +213,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
           ${dyn ? `
           <div class="p-1.5 rounded border border-fuchsia-200 bg-fuchsia-50 mb-2 text-[10px] flex justify-between items-center">
-            <span>Periode <b>${dyn.year}</b>${dyn.type === "input" ? " (input)" : ""}: CH <b>${Number(dyn.rain).toLocaleString()} mm</b></span>
+            <span>Periode <b>${dyn.year}</b>${dyn.type === "input" ? " (data tambahan)" : ""}: hujan <b>${Number(dyn.rain).toLocaleString("id-ID")} mm</b></span>
             <span class="px-1.5 py-0.5 rounded text-white font-bold" style="background:${dyn.kelas.hex}">${dyn.kelas.kode}</span>
           </div>` : ""}
           <div class="text-[9px] text-slate-500 flex justify-between items-center pt-1 border-t">
-            <span>Lat: ${data.lat.toFixed(4)}° &bull; Lon: ${data.lon.toFixed(4)}°</span>
-            <span class="font-semibold text-emerald-800">Raster 100m</span>
+            <span>Lintang: ${data.lat.toFixed(4)}° &bull; Bujur: ${data.lon.toFixed(4)}°</span>
+            <span class="font-semibold text-emerald-800">Resolusi 100 m</span>
           </div>
         </div>
       `;
@@ -370,12 +370,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 <span class="text-sm text-slate-900">${p.NAMA_GUNUNG}</span>
               </div>
               <div class="bg-red-50 text-red-900 px-2 py-1 rounded font-semibold text-xs mb-2 border border-red-200">
-                Ketinggian Puncak: <b>${p.ELEVASI_M} mdpl</b>
+                Ketinggian puncak: <b>${p.ELEVASI_M} mdpl</b>
               </div>
               <div class="text-slate-600 space-y-1 text-[11px]">
                 <div>Kabupaten: <b class="text-slate-800">${p.KABUPATEN}</b></div>
                 <div>Keterangan: ${p.KETERANGAN}</div>
-                <div class="text-[10px] text-slate-400 pt-1 border-t">Data Dasar Hipsografi BIG</div>
+                <div class="text-[10px] text-slate-400 pt-1 border-t">Sumber ketinggian: BIG</div>
               </div>
             </div>
           `;
@@ -416,7 +416,7 @@ document.addEventListener("DOMContentLoaded", () => {
         },
         onEachFeature: (feature, layer) => {
           const p = feature.properties;
-          layer.bindTooltip(`<b>${p.NAMA_STASIUN}</b><br>${p.CH_TAHUNAN_MM} mm/th`, {
+          layer.bindTooltip(`<b>${p.NAMA_STASIUN}</b><br>${p.CH_TAHUNAN_MM} mm/tahun`, {
             direction: "right",
             offset: [6, 0],
             className: "bg-sky-950/90 text-white text-[10px] rounded px-1.5 py-0.5 border border-sky-500/30"
@@ -429,11 +429,11 @@ document.addEventListener("DOMContentLoaded", () => {
                 <span class="text-sm text-slate-900">${p.NAMA_STASIUN}</span>
               </div>
               <div class="bg-sky-50 text-sky-900 px-2 py-1 rounded font-semibold text-xs mb-2 border border-sky-200">
-                Normal Curah Hujan: <b>${Number(p.CH_TAHUNAN_MM).toLocaleString()} mm/tahun</b>
+                Rata-rata curah hujan: <b>${Number(p.CH_TAHUNAN_MM).toLocaleString("id-ID")} mm/tahun</b>
               </div>
               <div class="text-slate-600 space-y-1 text-[11px]">
                 <div>Wilayah: <b class="text-slate-800">${p.KAB_KOTA}</b></div>
-                <div>Tipe Pos: <b>${p.TIPE_POS}</b></div>
+                <div>Jenis pos: <b>${p.TIPE_POS}</b></div>
                 <div class="text-[10px] text-slate-400 pt-1 border-t">${p.SUMBER} (1991–2020)</div>
               </div>
             </div>
@@ -470,7 +470,7 @@ document.addEventListener("DOMContentLoaded", () => {
         },
         onEachFeature: (feature, layer) => {
           const ch = feature.properties.CH_MM;
-          layer.bindTooltip(`Isohyet: ${ch} mm/th`, {
+          layer.bindTooltip(`Isohyet: ${ch} mm/tahun`, {
             sticky: true,
             className: "bg-sky-900 text-white text-[10px] px-1 py-0.5 rounded shadow"
           });
@@ -517,7 +517,7 @@ document.addEventListener("DOMContentLoaded", () => {
               <b class="text-sky-900 text-sm block mb-1">${p.KLAS_HUJAN}</b>
               <div class="text-slate-600 text-[11px] space-y-0.5">
                 <div>Rentang: <b>${p.RENTANG_CH}</b></div>
-                <div>Status Kopi: <b>${p.KESESUAIAN}</b></div>
+                <div>Kesesuaian untuk robusta: <b>${p.KESESUAIAN}</b></div>
               </div>
             </div>
           `);
@@ -538,14 +538,16 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   // Populate District Card in Sidebar
+  const formatArea = ha => ha == null ? "–" : `${ha.toLocaleString("id-ID")} ha`;
   const showDistrictCard = (p) => {
     const card = document.getElementById("districtDetailCard");
     card.classList.remove("hidden");
 
     document.getElementById("cardDistName").innerText = p.KAB_KOTA || p.kabupaten;
     document.getElementById("cardDistScore").innerText = `Skor: ${p.skor_relatif || p.mean_score || 0}`;
-    document.getElementById("cardDistArea").innerText = `${Number(p.luas_ha || p.total_ha || 0).toLocaleString()} Ha`;
-    document.getElementById("cardDistPot").innerText = `${p.potensi_s1_s2_pct || ((p.s1_pct||0) + (p.s2_pct||0)).toFixed(1)}%`;
+    document.getElementById("cardDistArea").innerText = `${Number(p.luas_ha || p.total_ha || 0).toLocaleString("id-ID")} ha`;
+    document.getElementById("cardDistS1").innerText = formatArea(p.s1_ha);
+    document.getElementById("cardDistS2").innerText = formatArea(p.s2_ha);
     document.getElementById("cardDistElev").innerText = `${p.rata_elevasi_mdpl || p.mean_elev_mdpl || 0} mdpl`;
     document.getElementById("cardDistRain").innerText = `${p.rata_hujan_mm || p.mean_rain_mm || 0} mm`;
 
@@ -674,9 +676,8 @@ document.addEventListener("DOMContentLoaded", () => {
       // 2. Populate Rankings Table
       const tbody = document.getElementById("tableRankingsBody");
       tbody.innerHTML = "";
-      statsData.forEach((d, idx) => {
-        const potHa = (d.s1_ha + d.s2_ha).toLocaleString();
-        const potPct = (d.s1_pct + d.s2_pct).toFixed(1);
+      const ranked = [...statsData].sort((a, b) => b.s1_ha - a.s1_ha || b.s2_ha - a.s2_ha);
+      ranked.forEach((d, idx) => {
         const tr = document.createElement("tr");
         tr.className = "hover:bg-emerald-50/60 cursor-pointer transition-colors";
         tr.innerHTML = `
@@ -684,10 +685,8 @@ document.addEventListener("DOMContentLoaded", () => {
             <span class="w-4 h-4 rounded-full bg-slate-100 text-slate-600 text-[10px] flex items-center justify-center font-bold">${idx + 1}</span>
             <span>${d.kabupaten.replace('Kabupaten ', '').replace('Kota ', '')}</span>
           </td>
-          <td class="p-2 text-right font-semibold text-emerald-800">${potHa} Ha</td>
-          <td class="p-2 text-right">
-            <span class="px-1.5 py-0.5 rounded ${potPct > 50 ? 'bg-emerald-100 text-emerald-800 font-bold' : 'bg-slate-100 text-slate-700'}">${potPct}%</span>
-          </td>
+          <td class="p-2 text-right">${formatArea(d.s1_ha)}<br>${d.s1_pct.toLocaleString("id-ID")}%</td>
+          <td class="p-2 text-right">${formatArea(d.s2_ha)}<br>${d.s2_pct.toLocaleString("id-ID")}%</td>
           <td class="p-2 text-center font-bold text-slate-700">${d.mean_score}</td>
         `;
         tr.addEventListener("click", () => {
@@ -699,7 +698,7 @@ document.addEventListener("DOMContentLoaded", () => {
       });
 
       // 3. Render Chart.js
-      renderCharts(statsData);
+      renderCharts(ranked);
 
       // Reset button
       document.getElementById("btnResetView").addEventListener("click", () => {
@@ -723,9 +722,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const renderCharts = (data) => {
     // Bar Chart
     const ctxBar = document.getElementById("chartPotensi").getContext("2d");
-    const labels = data.slice(0, 10).map(d => d.kabupaten.replace('Kabupaten ', '').replace('Kota ', ''));
-    const s1Data = data.slice(0, 10).map(d => d.s1_ha);
-    const s2Data = data.slice(0, 10).map(d => d.s2_ha);
+    const labels = data.map(d => d.kabupaten.replace('Kabupaten ', '').replace('Kota ', ''));
+    const s1Data = data.map(d => d.s1_ha);
+    const s2Data = data.map(d => d.s2_ha);
 
     new Chart(ctxBar, {
       type: "bar",
@@ -750,8 +749,8 @@ document.addEventListener("DOMContentLoaded", () => {
         responsive: true,
         maintainAspectRatio: false,
         scales: {
-          x: { stacked: true, ticks: { font: { size: 9 }, maxRotation: 45 } },
-          y: { stacked: true, ticks: { font: { size: 9 } } }
+          x: { stacked: false, ticks: { font: { size: 9 }, maxRotation: 45 } },
+          y: { stacked: false, ticks: { font: { size: 9 } } }
         },
         plugins: {
           legend: { position: "top", labels: { boxWidth: 10, font: { size: 10 } } }
@@ -787,16 +786,28 @@ document.addEventListener("DOMContentLoaded", () => {
     const panes = document.querySelectorAll(".tab-pane");
 
     btns.forEach(btn => {
+      btn.addEventListener("keydown", event => {
+        const index = Array.from(btns).indexOf(btn);
+        const destinations = {
+          ArrowRight: (index + 1) % btns.length,
+          ArrowLeft: (index - 1 + btns.length) % btns.length,
+          Home: 0,
+          End: btns.length - 1
+        };
+        if (!(event.key in destinations)) return;
+        event.preventDefault();
+        const next = btns[destinations[event.key]];
+        next.focus();
+        next.click();
+      });
       btn.addEventListener("click", () => {
         const target = btn.dataset.tab;
 
         btns.forEach(b => {
-          b.classList.remove("active", "border-emerald-600", "text-emerald-700", "bg-emerald-50/50");
-          b.classList.add("border-transparent");
+          const selected = b === btn;
+          b.setAttribute("aria-selected", String(selected));
+          b.tabIndex = selected ? 0 : -1;
         });
-        btn.classList.add("active", "border-emerald-600", "text-emerald-700", "bg-emerald-50/50");
-        btn.classList.remove("border-transparent");
-
         panes.forEach(p => {
           if (p.id === target) {
             p.classList.remove("hidden");
@@ -809,8 +820,14 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   // Run initialization
-  initMap();
   initTabs();
+  if (!window.L) {
+    document.querySelector(".workspace").classList.add("preview-only");
+    document.querySelector(".map-preview").hidden = false;
+    return;
+  }
+  initMap();
+  new ResizeObserver(() => map.invalidateSize()).observe(document.getElementById("map"));
   Promise.all([
     loadSuitability(),
     loadAdmin(),
