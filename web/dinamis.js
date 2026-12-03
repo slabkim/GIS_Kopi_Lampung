@@ -11,10 +11,10 @@
 (() => {
   const BOBOT = { elev: 0.35, hujan: 0.35, tanah: 0.30 };
   const KELAS = {
-    4: { kode: "S1", nama: "Sangat Sesuai", warna: [21, 128, 61], hex: "#15803d" },
-    3: { kode: "S2", nama: "Cukup Sesuai", warna: [132, 204, 22], hex: "#84cc16" },
-    2: { kode: "S3", nama: "Sesuai Marjinal", warna: [234, 179, 8], hex: "#eab308" },
-    1: { kode: "N", nama: "Tidak Sesuai", warna: [239, 68, 68], hex: "#ef4444" },
+    4: { kode: "S1", nama: "Sangat Sesuai", hex: "#15803d" },
+    3: { kode: "S2", nama: "Cukup Sesuai", hex: "#84cc16" },
+    2: { kode: "S3", nama: "Sesuai Marjinal", hex: "#eab308" },
+    1: { kode: "N", nama: "Tidak Sesuai", hex: "#ef4444" },
   };
   // Klasifikasi curah hujan: interval sama 500 mm/tahun
   const HUJAN_KLAS = [
@@ -23,15 +23,39 @@
     { max: 2500, label: "2.000–2.500", hex: "#7dd3fc" },
     { max: 3000, label: "2.500–3.000", hex: "#38bdf8" },
     { max: 3500, label: "3.000–3.500", hex: "#0369a1" },
-    { max: 1e9, label: "> 3.500", hex: "#1e3a8a" },
+    { max: Infinity, label: "≥ 3.500", hex: "#1e3a8a" },
   ];
-  const SOIL_NAMES = { 1: "Clay", 2: "Silty Clay", 3: "Sandy Clay", 4: "Clay Loam", 5: "Silty Clay Loam", 6: "Sandy Clay Loam", 7: "Loam", 8: "Silt Loam", 9: "Silt", 10: "Sandy Loam", 11: "Loamy Sand", 12: "Sand" };
+  // Batas dalam mdpl untuk nilai bulat pada grid analisis.
+  const ELEVASI_KLAS = [
+    { max: 100, label: "< 100", hex: "#b8e3db" },
+    { max: 300, label: "100–299", hex: "#64b8a5" },
+    { max: 801, label: "300–800", hex: "#297866" },
+    { max: 1001, label: "801–1.000", hex: "#eac487" },
+    { max: 1201, label: "1.001–1.200", hex: "#c18550" },
+    { max: Infinity, label: "> 1.200", hex: "#794435" },
+  ];
+  const TEKSTUR = {
+    1: { label: "Liat", hex: "#88462c" },
+    2: { label: "Liat berdebu", hex: "#af7295" },
+    3: { label: "Liat berpasir", hex: "#de9754" },
+    4: { label: "Lempung berliat", hex: "#c7ab75" },
+    5: { label: "Lempung liat berdebu", hex: "#578890" },
+    6: { label: "Lempung liat berpasir", hex: "#deaa85" },
+    7: { label: "Lempung", hex: "#a5bd80" },
+    8: { label: "Lempung berdebu", hex: "#7f95bc" },
+    9: { label: "Debu", hex: "#9a92ad" },
+    10: { label: "Lempung berpasir", hex: "#c7be93" },
+    11: { label: "Pasir berlempung", hex: "#dabf68" },
+    12: { label: "Pasir", hex: "#f0deaa" },
+  };
   const LS_KEY = "kopi_lampung_periode_input_v1";
 
   let G = null;            // grid
   let periods = [];        // {year, type, sumber, rain, cls, score, prov, kab}
   let curIdx = 0;
   let overlay = null, mode = "kelas", opacity = 0.75, playTimer = null;
+  let gridLegend = [];
+  let gridLegendTitle = "";
   let trendChart = null, kabChart = null;
   let climCell = null, climKab = null;
 
@@ -82,7 +106,6 @@
     const fin = (o) => ({
       name: o.name, total: o.total,
       s1: o.s[4], s2: o.s[3], s3: o.s[2], n: o.s[1],
-      pot: o.total ? ((o.s[4] + o.s[3]) / o.total) * 100 : 0,
       s1p: o.total ? o.s[4] / o.total * 100 : 0,
       s2p: o.total ? o.s[3] / o.total * 100 : 0,
       s3p: o.total ? (o.s[2] / o.total) * 100 : 0,
@@ -94,10 +117,7 @@
   };
 
   // ---------------- Render raster ke peta ----------------
-  const hujanWarna = (r) => {
-    for (const k of HUJAN_KLAS) if (r < k.max) return k.hex;
-    return HUJAN_KLAS[HUJAN_KLAS.length - 1].hex;
-  };
+  const intervalColor = (value, bins) => bins.find(bin => value < bin.max)?.hex;
   const hexRgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 
   const renderOverlay = () => {
@@ -113,9 +133,13 @@
     const rgbCache = {};
     for (let i = 0; i < W * H; i++) {
       if (!kab[i]) continue;
-      let rgb;
-      if (mode === "kelas") rgb = KELAS[p.cls[i]].warna;
-      else { const h = hujanWarna(p.rain[i]); rgb = rgbCache[h] || (rgbCache[h] = hexRgb(h)); }
+      let hex;
+      if (mode === "kelas") hex = KELAS[p.cls[i]].hex;
+      else if (mode === "soil") hex = TEKSTUR[G.soil[i]]?.hex;
+      else if (mode === "elev") hex = intervalColor(G.elev[i], ELEVASI_KLAS);
+      else hex = intervalColor(p.rain[i], HUJAN_KLAS);
+      if (!hex) continue;
+      const rgb = rgbCache[hex] || (rgbCache[hex] = hexRgb(hex));
       d[i * 4] = rgb[0]; d[i * 4 + 1] = rgb[1]; d[i * 4 + 2] = rgb[2]; d[i * 4 + 3] = 255;
     }
     ctx.putImageData(img, 0, 0);
@@ -127,7 +151,24 @@
     } else {
       overlay.setUrl(url);
     }
-    updatePanel();
+    const legends = {
+      kelas: [`Kesesuaian ${p.year} (1 km)`, [4, 3, 2, 1].map(c => ({
+        hex: KELAS[c].hex, label: `${KELAS[c].kode} - ${KELAS[c].nama}`
+      }))],
+      soil: ["Tekstur tanah", Object.values(TEKSTUR)],
+      elev: ["Ketinggian (mdpl)", ELEVASI_KLAS],
+      hujan: [`Curah hujan ${p.year} (mm/tahun)`, HUJAN_KLAS],
+    };
+    const [title, bins] = legends[mode];
+    gridLegendTitle = title;
+    gridLegend = bins.filter(bin => rgbCache[bin.hex]);
+    refreshGridLegend();
+  };
+
+  const refreshGridLegend = () => {
+    const visible = window.kopiMap.hasLayer(overlay);
+    $("soilLayer").checked = visible && mode === "soil";
+    window.kopiSetLayerLegend("legendGrid", gridLegendTitle, visible ? gridLegend : []);
   };
 
   // ---------------- Panel waktu, legenda, metrik ----------------
@@ -151,16 +192,6 @@
         ? `${changeLabel(p.prov[pct] - prev.prov[pct])} dari ${prev.year}`
         : "Tahun pertama";
     }
-    // legenda
-    if (mode === "kelas") {
-      $("dynLegend").innerHTML = [4, 3, 2, 1].map((c) =>
-        `<span class="flex items-center gap-1"><span class="w-3 h-3 rounded-sm" style="background:${KELAS[c].hex}"></span>${KELAS[c].kode}</span>`).join("") +
-        `<span class="text-slate-400">| Bobot: ketinggian 35%, hujan 35%, tanah 30%</span>`;
-    } else {
-      $("dynLegend").innerHTML = HUJAN_KLAS.map((k) =>
-        `<span class="flex items-center gap-0.5"><span class="w-3 h-3 rounded-sm border border-slate-300" style="background:${k.hex}"></span>${k.label}</span>`).join("") +
-        `<span class="text-slate-400">mm per tahun · selang 500 mm</span>`;
-    }
     updateTrendHighlight();
     renderDSS();
     renderKabTrend();
@@ -169,12 +200,13 @@
   const setPeriod = (i) => {
     curIdx = Math.max(0, Math.min(periods.length - 1, i));
     renderOverlay();
+    updatePanel();
   };
 
   // ---------------- Grafik tren ----------------
   const renderTrend = () => {
     const ctx = $("chartTren");
-    if (!ctx) return;
+    if (!ctx || !window.Chart) return;
     const labels = periods.map((p) => (p.type === "input" ? `${p.year}*` : `${p.year}`));
     const data = {
       labels,
@@ -212,7 +244,7 @@
 
   const renderKabTrend = () => {
     const sel = $("dynKabSelect");
-    if (!sel) return;
+    if (!sel || !window.Chart) return;
     const ki = +sel.value;
     const ctx = $("chartKabTren");
     const labels = periods.map((p) => (p.type === "input" ? `${p.year}*` : `${p.year}`));
@@ -240,38 +272,64 @@
   };
 
   // ---------------- DSS ----------------
-  const kategori = (pot) =>
-    pot >= 50 ? { t: "Prioritas I", d: "Prioritaskan perluasan kebun, peremajaan tanaman, dan bantuan bibit unggul.", c: "bg-emerald-600" }
-      : pot >= 20 ? { t: "Prioritas II", d: "Perbaiki kebun yang ada dengan naungan, saluran air, dan pupuk organik.", c: "bg-lime-500" }
-        : { t: "Prioritas III", d: "Pertimbangkan tanaman lain yang lebih sesuai.", c: "bg-amber-500" };
+  const prioritas = [
+    { tingkat: 1, minS1: 50, css: "priority-high", saran: "Prioritaskan perluasan kebun, peremajaan tanaman, dan bantuan bibit unggul." },
+    { tingkat: 2, minS1: 20, css: "priority-medium", saran: "Perbaiki kebun yang ada dengan naungan, saluran air, dan pupuk organik." },
+    { tingkat: 3, minS1: 0, css: "priority-low", saran: "Pertimbangkan tanaman lain yang lebih sesuai." },
+  ];
+
+  const initDSS = () => {
+    $("priorityKey").innerHTML = prioritas.map((tier, i) => {
+      const upper = prioritas[i - 1]?.minS1;
+      const range = upper === undefined ? `≥ ${tier.minS1}%`
+        : tier.minS1 ? `${tier.minS1}–<${upper}%` : `< ${upper}%`;
+      return `<li><span>Prioritas ${tier.tingkat}</span><strong>${range}</strong></li>`;
+    }).join("");
+    $("dssBody").addEventListener("click", event => {
+      const disclosure = event.target.closest(".priority-badge");
+      if (disclosure) {
+        const detail = $(disclosure.getAttribute("aria-controls"));
+        detail.hidden = !detail.hidden;
+        disclosure.setAttribute("aria-expanded", String(!detail.hidden));
+        return;
+      }
+      const row = event.target.closest("tr[data-name]");
+      if (row && window.kopiMap) {
+        const sel = $("districtSelect");
+        sel.value = row.dataset.name;
+        sel.dispatchEvent(new Event("change"));
+      }
+    });
+  };
 
   const renderDSS = () => {
     const body = $("dssBody");
     if (!body) return;
     const p = periods[curIdx];
     $("dssYear").innerText = p.year;
-    const rows = p.kab.map((k, i) => {
-      const series = periods.map((q) => q.kab[i].pot);
-      const minPot = Math.min(...series), maxPot = Math.max(...series);
-      const prev = periods[curIdx - 1];
-      const previous = prev?.kab[i];
-      return { ...k, i, minPot, maxPot, previous, kat: kategori(k.pot), stabil: maxPot - minPot < 10 };
-    }).sort((a, b) => b.pot - a.pot || b.skor - a.skor);
-    body.innerHTML = rows.map((r, idx) => `
-      <tr class="hover:bg-emerald-50 cursor-pointer" data-name="${r.name}">
-        <td class="p-1.5 font-bold text-slate-500">${idx + 1}</td>
-        <td class="p-1.5"><b class="text-slate-800">${shortName(r.name)}</b>
-          <div class="text-[9px] text-slate-500 leading-tight">${r.kat.d}</div></td>
-        ${["s1p", "s2p"].map(key => `<td class="p-1.5 text-right font-semibold">${fmt(r[key], 2)}%
-          <div class="text-[9px] text-slate-500">${r.previous ? changeLabel(r[key] - r.previous[key]) : "Tahun pertama"}</div></td>`).join("")}
-        <td class="p-1.5 text-center"><span class="text-[9px] text-white font-bold px-1.5 py-0.5 rounded ${r.kat.c}">${r.kat.t}</span>
-          <div class="text-[9px] text-slate-500 mt-0.5">${r.stabil ? "stabil" : "berubah-ubah"} (${fmt(r.minPot, 0)}–${fmt(r.maxPot, 0)}%)</div></td>
-      </tr>`).join("");
-    body.querySelectorAll("tr").forEach((tr) => tr.addEventListener("click", () => {
-      const sel = $("districtSelect");
-      sel.value = tr.dataset.name;
-      sel.dispatchEvent(new Event("change"));
-    }));
+    const open = new Set(Array.from(body.querySelectorAll("tr[id]:not([hidden])"), row => row.id));
+    const ranked = p.kab.map((region, i) => ({ ...region, i }))
+      .sort((a, b) => b.s1p - a.s1p || b.skor - a.skor);
+    body.innerHTML = ranked.map((r, rank) => {
+      const tier = prioritas.find(t => r.s1p >= t.minS1);
+      const id = `priority-detail-${r.i}`;
+      const series = periods.map(q => q.kab[r.i].s1p);
+      const min = Math.min(...series), max = Math.max(...series);
+      const previous = periods[curIdx - 1];
+      return `<tr data-name="${r.name}" class="priority-row">
+        <th scope="row"><button type="button" class="priority-region" aria-label="Lihat ${r.name} di peta" ${window.kopiMap ? "" : "disabled"}>
+          <span class="rank-number">${rank + 1}</span><span>${shortName(r.name)}</span></button></th>
+        <td class="priority-share"><b>${fmt(r.s1p, 2)}%</b><span aria-hidden="true"><i style="width:${r.s1p}%"></i></span></td>
+        <td><button type="button" class="priority-badge ${tier.css}" aria-expanded="${open.has(id)}" aria-controls="${id}"
+          aria-label="Prioritas ${tier.tingkat}, rincian ${r.name}" title="Rincian ${r.name}"><span>${tier.tingkat}</span></button></td>
+      </tr>
+      <tr id="${id}" class="priority-detail" ${open.has(id) ? "" : "hidden"}><td colspan="3">
+        <dl>${["s1p", "s2p"].map((key, index) => `<div><dt>${index ? "S2 · Cukup sesuai" : "S1 · Sangat sesuai"}</dt>
+          <dd><b>${fmt(r[key], 2)}%</b><small>${previous ? `${changeLabel(r[key] - previous.kab[r.i][key])} dari ${previous.year}` : "Tahun pertama"}</small></dd></div>`).join("")}</dl>
+        <p><b>Rekomendasi</b> ${tier.saran}</p>
+        <small>Rentang S1 lintas tahun ${fmt(min, 2)}–${fmt(max, 2)}% (${max - min < 10 ? "stabil" : "berubah-ubah"}).</small>
+      </td></tr>`;
+    }).join("");
   };
 
   // ---------------- Input periode baru ----------------
@@ -455,7 +513,8 @@
     const k = KELAS[kelasDariSkor(sc)];
     return {
       valid: true, lat, lon, kabupaten: G.kab_names[G.kab[i] - 1],
-      elevasi_mdpl: G.elev[i], curah_hujan_mm: Math.round(r), tekstur_tanah: SOIL_NAMES[G.soil[i]] || "-",
+      elevasi_mdpl: G.elev[i], curah_hujan_mm: Math.round(r), tekstur_tanah: TEKSTUR[G.soil[i]]?.label || "-",
+      resolusi: "1 km",
       skor_mce: sc.toFixed(2), kelas_kesesuaian: `${k.kode} - ${k.nama}`, warna_hex: k.hex,
       rekomendasi: `Nilai grid 1 km tahun ${p.year} (${p.type === "input" ? "data input" : "CHIRPS"}).`,
     };
@@ -479,7 +538,7 @@
   // ---------------- Init ----------------
   const init = async () => {
     const map = window.kopiMap;
-    addNorthArrow(map);
+    if (map) addNorthArrow(map);
     try {
       const resp = await fetch("data/dinamis/grid_kopi.json");
       const g = await resp.json();
@@ -489,6 +548,12 @@
         ssoil: decode(g.layers.ssoil, Uint8Array), soil: decode(g.layers.soil, Uint8Array),
         elev: decode(g.layers.elev, Int16Array),
       };
+      const soilCodes = new Set();
+      G.soil.forEach((code, i) => { if (G.kab[i] && TEKSTUR[code]) soilCodes.add(code); });
+      $("soilClasses").innerHTML = [...soilCodes].sort((a, b) => a - b).map(code => {
+        const { label, hex } = TEKSTUR[code];
+        return `<li><i aria-hidden="true" style="background:${hex}"></i>${label}</li>`;
+      }).join("");
       const n = G.width * G.height;
       // baseline (data riil CHIRPS)
       g.years.forEach((y) => {
@@ -507,6 +572,7 @@
       $("dynKabSelect").innerHTML = G.kab_names.map((n2, i) => `<option value="${i}">${n2}</option>`).join("");
       $("dynKabSelect").addEventListener("change", renderKabTrend);
 
+      initDSS();
       // periode input tersimpan
       loadInputs().forEach((rec) => addPeriod(rec, { save: false, jump: false }));
       curIdx = periods.findIndex((p) => p.year === g.years[g.years.length - 1]);
@@ -514,7 +580,7 @@
       renderTrend();
       renderInputList();
       initInputForm();
-      renderOverlay();
+      setPeriod(curIdx);
 
       // kontrol
       $("dynSlider").addEventListener("input", (e) => setPeriod(+e.target.value));
@@ -529,10 +595,35 @@
           setPeriod(curIdx + 1);
         }, 1300);
       });
-      $("dynMode").addEventListener("change", (e) => { mode = e.target.value; renderOverlay(); });
+      if (!map) return;
+      const gridToggle = $("chkDinamis");
+      const staticToggle = $("chkSuitability");
+      $("dynMode").replaceChildren(...Array.from($("landMode").options, option => option.cloneNode(true)));
+      let beforeSoil;
+      const setMode = (value, showGrid = true, showStatic = false) => {
+        if (value === "soil" && (mode !== "soil" || !gridToggle.checked)) {
+          beforeSoil = { mode, grid: gridToggle.checked, reference: staticToggle.checked };
+        }
+        mode = value;
+        $("landMode").value = $("dynMode").value = mode;
+        if (staticToggle.checked !== showStatic) staticToggle.click();
+        if (gridToggle.checked !== showGrid) gridToggle.click();
+        renderOverlay();
+      };
+      for (const select of [$("dynMode"), $("landMode")]) {
+        select.disabled = false;
+        select.addEventListener("change", () => setMode(select.value));
+      }
+      $("soilLayer").disabled = false;
+      $("soilLayer").addEventListener("change", e => {
+        if (e.target.checked) setMode("soil");
+        else if (beforeSoil) setMode(beforeSoil.mode, beforeSoil.grid, beforeSoil.reference);
+        else gridToggle.click();
+      });
       $("chkDinamis").addEventListener("change", (e) => {
         if (e.target.checked) overlay.addTo(map); else map.removeLayer(overlay);
         $("dynPanel").classList.toggle("opacity-50", !e.target.checked);
+        refreshGridLegend();
       });
       $("sliderOpacity").addEventListener("input", (e) => { opacity = e.target.value / 100; if (overlay) overlay.setOpacity(opacity); });
 
@@ -545,7 +636,5 @@
     }
   };
 
-  document.addEventListener("DOMContentLoaded", () => {
-    if (window.kopiMap) init();
-  });
+  document.addEventListener("DOMContentLoaded", init);
 })();

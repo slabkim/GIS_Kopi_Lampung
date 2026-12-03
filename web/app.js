@@ -1,10 +1,96 @@
 // WebGIS Kesesuaian Lahan Kopi Robusta Provinsi Lampung
 // Antigravity & Hermes Pair Programming Artifact
 
+function initSidebar() {
+  const sidebar = document.getElementById("analysis");
+  const panel = document.getElementById("analysisPanel");
+  const toggle = document.getElementById("sidebarToggle");
+  const action = document.getElementById("sidebarAction");
+  const tablist = sidebar.querySelector(".tabs");
+  const btns = Array.from(tablist.querySelectorAll(".tab-btn"));
+  const panes = document.querySelectorAll(".tab-pane");
+  const mobile = window.matchMedia("(max-width: 760px)");
+  const preference = "kopi.sidebar.desktop";
+  let desktopOpen = true;
+  let mobileOpen = false;
+  try {
+    desktopOpen = localStorage.getItem(preference) !== "collapsed";
+  } catch { /* The panel also works when browser storage is unavailable. */ }
+
+  const updateLayout = () => {
+    const open = mobile.matches ? mobileOpen : desktopOpen;
+    if (!open && (panel.contains(document.activeElement) ||
+        (mobile.matches && tablist.contains(document.activeElement)))) {
+      toggle.focus({ preventScroll: true });
+    }
+    panel.hidden = !open;
+    tablist.hidden = mobile.matches && !open;
+    document.body.classList.toggle("sidebar-collapsed", !open);
+    toggle.setAttribute("aria-expanded", String(open));
+    action.textContent = open ? "Tutup panel analisis" : "Buka panel analisis";
+    tablist.setAttribute("aria-orientation", mobile.matches ? "horizontal" : "vertical");
+  };
+
+  const setOpen = (open) => {
+    if (mobile.matches) {
+      mobileOpen = open;
+    } else {
+      desktopOpen = open;
+      try {
+        localStorage.setItem(preference, open ? "expanded" : "collapsed");
+      } catch { /* Keep the preference for the current page. */ }
+    }
+    updateLayout();
+  };
+
+  toggle.addEventListener("click", () => setOpen(panel.hidden));
+  sidebar.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !panel.hidden && !event.defaultPrevented) {
+      setOpen(false);
+      toggle.focus();
+    }
+  });
+  mobile.addEventListener("change", updateLayout);
+  updateLayout();
+
+  btns.forEach((btn, index) => {
+    btn.addEventListener("keydown", event => {
+      const destinations = {
+        [mobile.matches ? "ArrowRight" : "ArrowDown"]: (index + 1) % btns.length,
+        [mobile.matches ? "ArrowLeft" : "ArrowUp"]: (index - 1 + btns.length) % btns.length,
+        Home: 0,
+        End: btns.length - 1
+      };
+      if (!(event.key in destinations)) return;
+      event.preventDefault();
+      const next = btns[destinations[event.key]];
+      next.focus();
+      next.click();
+    });
+    btn.addEventListener("click", () => {
+      const target = btn.dataset.tab;
+      if (panel.hidden) setOpen(true);
+      btns.forEach(b => {
+        const selected = b === btn;
+        b.setAttribute("aria-selected", String(selected));
+        b.tabIndex = selected ? 0 : -1;
+      });
+      panes.forEach(p => p.classList.toggle("hidden", p.id !== target));
+      const content = mobile.matches ? panel : sidebar.querySelector(".analysis-scroll");
+      const selected = document.getElementById(target);
+      content.scrollTop += selected.getBoundingClientRect().top -
+        content.getBoundingClientRect().top - 16;
+    });
+  });
+}
+
+// The script is loaded after the sidebar markup. Map dependencies load separately.
+initSidebar();
+
 document.addEventListener("DOMContentLoaded", () => {
   // Global State
   let map, adminLayer, suitabilityLayer, highlightGroup;
-  let peaksLayer, stationsLayer, isohyetLayer, rainZonesLayer;
+  let stationsLayer, isohyetLayer, rainZonesLayer;
   let identifyMarker = null;
   let statsData = [];
   let kabGeoData = null;
@@ -136,14 +222,19 @@ document.addEventListener("DOMContentLoaded", () => {
 
     try {
       let data;
-      try {
-        const resp = await fetch(`/api/identify?lat=${lat.toFixed(5)}&lon=${lon.toFixed(5)}`);
-        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-        data = await resp.json();
-      } catch (apiErr) {
-        // Hosting statis (tanpa server.py): gunakan grid 1 km dari modul dinamis
-        if (!window.kopiIdentifyGrid) throw apiErr;
+      const showingCharacteristic = document.getElementById("chkDinamis").checked &&
+        document.getElementById("landMode").value !== "kelas";
+      if (showingCharacteristic && window.kopiIdentifyGrid) {
         data = window.kopiIdentifyGrid(lat, lon);
+      } else {
+        try {
+          const resp = await fetch(`/api/identify?lat=${lat.toFixed(5)}&lon=${lon.toFixed(5)}`);
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          data = await resp.json();
+        } catch (apiErr) {
+          if (!window.kopiIdentifyGrid) throw apiErr;
+          data = window.kopiIdentifyGrid(lat, lon);
+        }
       }
       const dyn = window.kopiDynInfo ? window.kopiDynInfo(lat, lon) : null;
 
@@ -218,7 +309,7 @@ document.addEventListener("DOMContentLoaded", () => {
           </div>` : ""}
           <div class="text-[9px] text-slate-500 flex justify-between items-center pt-1 border-t">
             <span>Lintang: ${data.lat.toFixed(4)}° &bull; Bujur: ${data.lon.toFixed(4)}°</span>
-            <span class="font-semibold text-emerald-800">Resolusi 100 m</span>
+            <span class="font-semibold text-emerald-800">Resolusi ${data.resolusi || "100 m"}</span>
           </div>
         </div>
       `;
@@ -231,6 +322,45 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Expose to window for external/automation calls
   window.identifyPoint = identifyPoint;
+
+  // The grid module uses the same on-map legend as vector layers.
+  const setLayerLegend = (id, title, entries) => {
+    const group = document.getElementById(id);
+    group.replaceChildren();
+    group.hidden = !entries.length;
+    if (title && entries.length) {
+      const heading = document.createElement("b");
+      heading.textContent = title;
+      group.append(heading);
+    }
+    for (const { label, hex, shape = "area" } of entries) {
+      const item = document.createElement("span");
+      const symbol = document.createElement("i");
+      symbol.className = `legend-symbol legend-${shape}`;
+      symbol.style.color = hex;
+      item.append(symbol, label);
+      group.append(item);
+    }
+    const legend = document.getElementById("mapLegend");
+    legend.hidden = !legend.querySelector("div:not([hidden])");
+  };
+  window.kopiSetLayerLegend = setLayerLegend;
+
+  const bindVectorLayer = (toggleId, layer, legendId, title, entries, order) => {
+    const toggle = document.getElementById(toggleId);
+    const sync = () => {
+      if (toggle.checked) {
+        layer.addTo(map);
+        if (order === "back") layer.bringToBack();
+        if (order === "front") layer.bringToFront();
+      } else {
+        map.removeLayer(layer);
+      }
+      setLayerLegend(legendId, title, toggle.checked ? entries : []);
+    };
+    toggle.addEventListener("change", sync);
+    sync();
+  };
 
   // Load Suitability Polygons
   const loadSuitability = async () => {
@@ -252,17 +382,13 @@ document.addEventListener("DOMContentLoaded", () => {
             identifyPoint(e.latlng.lat, e.latlng.lng);
           });
         }
-      }).addTo(map);
-
-      // Layer checkbox handler
-      document.getElementById("chkSuitability").addEventListener("change", (e) => {
-        if (e.target.checked) {
-          map.addLayer(suitabilityLayer);
-          suitabilityLayer.bringToBack();
-        } else {
-          map.removeLayer(suitabilityLayer);
-        }
       });
+
+      const codes = [...new Set(suitabilityGeoData.features.map(f => f.properties.kelas_kode))];
+      const entries = codes.sort((a, b) => b - a).map(code => ({
+        hex: getColor(code), label: code === -9999 ? "Belum dapat dinilai" : getLabel(code)
+      }));
+      bindVectorLayer("chkSuitability", suitabilityLayer, "legendSuitability", "Kesesuaian (100 m)", entries, "back");
 
       // Opacity slider handler
       document.getElementById("sliderOpacity").addEventListener("input", (e) => {
@@ -319,80 +445,13 @@ document.addEventListener("DOMContentLoaded", () => {
             }
           });
         }
-      }).addTo(map);
-
-      // Layer checkbox handler
-      document.getElementById("chkAdmin").addEventListener("change", (e) => {
-        if (e.target.checked) {
-          map.addLayer(adminLayer);
-        } else {
-          map.removeLayer(adminLayer);
-        }
       });
 
+      bindVectorLayer("chkAdmin", adminLayer, "legendAdmin", "", [
+        { label: "Batas kabupaten/kota", shape: "line", hex: "#0f172a" }
+      ]);
     } catch (err) {
       console.error("Gagal memuat batas administrasi:", err);
-    }
-  };
-
-  // Load Mountain Peaks (Titik Puncak Gunung)
-  const loadPeaks = async () => {
-    try {
-      const resp = await fetch("data/titik_puncak_gunung_lampung.geojson");
-      const data = await resp.json();
-
-      peaksLayer = L.geoJSON(data, {
-        pointToLayer: (feature, latlng) => {
-          const icon = L.divIcon({
-            className: "custom-peak-icon",
-            html: `
-              <div class="relative flex items-center justify-center">
-                <span class="text-red-600 font-extrabold text-sm drop-shadow-md select-none">▲</span>
-              </div>
-            `,
-            iconSize: [18, 18],
-            iconAnchor: [9, 14]
-          });
-          return L.marker(latlng, { icon: icon });
-        },
-        onEachFeature: (feature, layer) => {
-          const p = feature.properties;
-          layer.bindTooltip(`<b>${p.NAMA_GUNUNG}</b> (${p.ELEVASI_M}m)`, {
-            direction: "top",
-            offset: [0, -10],
-            className: "bg-red-950/90 text-white text-[10px] rounded px-1.5 py-0.5 border border-red-500/30"
-          });
-
-          const popupHtml = `
-            <div class="p-3 text-xs font-sans max-w-xs">
-              <div class="flex items-center gap-1.5 mb-1.5 text-red-700 font-bold border-b pb-1">
-                <span class="text-base leading-none">▲</span>
-                <span class="text-sm text-slate-900">${p.NAMA_GUNUNG}</span>
-              </div>
-              <div class="bg-red-50 text-red-900 px-2 py-1 rounded font-semibold text-xs mb-2 border border-red-200">
-                Ketinggian puncak: <b>${p.ELEVASI_M} mdpl</b>
-              </div>
-              <div class="text-slate-600 space-y-1 text-[11px]">
-                <div>Kabupaten: <b class="text-slate-800">${p.KABUPATEN}</b></div>
-                <div>Keterangan: ${p.KETERANGAN}</div>
-                <div class="text-[10px] text-slate-400 pt-1 border-t">Sumber ketinggian: BIG</div>
-              </div>
-            </div>
-          `;
-          layer.bindPopup(popupHtml);
-        }
-      }).addTo(map);
-
-      document.getElementById("chkPeaks").addEventListener("change", (e) => {
-        if (e.target.checked) {
-          map.addLayer(peaksLayer);
-          peaksLayer.bringToFront();
-        } else {
-          map.removeLayer(peaksLayer);
-        }
-      });
-    } catch (err) {
-      console.error("Gagal memuat puncak gunung:", err);
     }
   };
 
@@ -440,16 +499,11 @@ document.addEventListener("DOMContentLoaded", () => {
           `;
           layer.bindPopup(popupHtml);
         }
-      }).addTo(map);
-
-      document.getElementById("chkStations").addEventListener("change", (e) => {
-        if (e.target.checked) {
-          map.addLayer(stationsLayer);
-          stationsLayer.bringToFront();
-        } else {
-          map.removeLayer(stationsLayer);
-        }
       });
+
+      bindVectorLayer("chkStations", stationsLayer, "legendStations", "", [
+        { label: "Pos hujan BMKG", shape: "point", hex: "#0284c7" }
+      ], "front");
     } catch (err) {
       console.error("Gagal memuat stasiun BMKG:", err);
     }
@@ -477,13 +531,9 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       });
 
-      document.getElementById("chkIsohyet").addEventListener("change", (e) => {
-        if (e.target.checked) {
-          map.addLayer(isohyetLayer);
-        } else {
-          map.removeLayer(isohyetLayer);
-        }
-      });
+      bindVectorLayer("chkIsohyet", isohyetLayer, "legendIsohyet", "", [
+        { label: "Garis curah hujan", shape: "line", hex: "#0284c7" }
+      ]);
     } catch (err) {
       console.error("Gagal memuat garis isohyet:", err);
     }
@@ -524,14 +574,10 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       });
 
-      document.getElementById("chkRainZones").addEventListener("change", (e) => {
-        if (e.target.checked) {
-          map.addLayer(rainZonesLayer);
-          rainZonesLayer.bringToBack();
-        } else {
-          map.removeLayer(rainZonesLayer);
-        }
-      });
+      const zoneIds = [...new Set(data.features.map(f => f.properties.ZONA_ID))];
+      const ranges = ["< 1.750", "1.750–<2.000", "2.000–<2.500", "2.500–<3.000", "≥ 3.000"];
+      const entries = zoneIds.sort((a, b) => a - b).map(id => ({ label: ranges[id - 1], hex: rainColors[id] }));
+      bindVectorLayer("chkRainZones", rainZonesLayer, "legendZones", "Zona curah hujan (mm/tahun)", entries, "back");
     } catch (err) {
       console.error("Gagal memuat zona hujan:", err);
     }
@@ -720,6 +766,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Render Charts
   const renderCharts = (data) => {
+    if (!window.Chart) return;
     // Bar Chart
     const ctxBar = document.getElementById("chartPotensi").getContext("2d");
     const labels = data.map(d => d.kabupaten.replace('Kabupaten ', '').replace('Kota ', ''));
@@ -780,47 +827,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   };
 
-  // Tab switching logic
-  const initTabs = () => {
-    const btns = document.querySelectorAll(".tab-btn");
-    const panes = document.querySelectorAll(".tab-pane");
-
-    btns.forEach(btn => {
-      btn.addEventListener("keydown", event => {
-        const index = Array.from(btns).indexOf(btn);
-        const destinations = {
-          ArrowRight: (index + 1) % btns.length,
-          ArrowLeft: (index - 1 + btns.length) % btns.length,
-          Home: 0,
-          End: btns.length - 1
-        };
-        if (!(event.key in destinations)) return;
-        event.preventDefault();
-        const next = btns[destinations[event.key]];
-        next.focus();
-        next.click();
-      });
-      btn.addEventListener("click", () => {
-        const target = btn.dataset.tab;
-
-        btns.forEach(b => {
-          const selected = b === btn;
-          b.setAttribute("aria-selected", String(selected));
-          b.tabIndex = selected ? 0 : -1;
-        });
-        panes.forEach(p => {
-          if (p.id === target) {
-            p.classList.remove("hidden");
-          } else {
-            p.classList.add("hidden");
-          }
-        });
-      });
-    });
-  };
-
   // Run initialization
-  initTabs();
   if (!window.L) {
     document.querySelector(".workspace").classList.add("preview-only");
     document.querySelector(".map-preview").hidden = false;
@@ -832,7 +839,6 @@ document.addEventListener("DOMContentLoaded", () => {
     loadSuitability(),
     loadAdmin(),
     loadStats(),
-    loadPeaks(),
     loadStations(),
     loadIsohyet(),
     loadRainZones()
