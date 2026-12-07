@@ -57,8 +57,9 @@ def load_env_file(path):
         print(f"Peringatan: gagal membaca file env {path}: {e}")
 
 
-# Muat env lokal (.env di root repo) atau env VPS (/etc/kopi-webgis.env) bila tersedia
+# Muat env lokal (.env / database/kopi-webgis.env) atau env VPS (/etc/kopi-webgis.env) bila tersedia
 load_env_file(os.path.join(BASE_DIR, ".env"))
+load_env_file(os.path.join(BASE_DIR, "database", "kopi-webgis.env"))
 load_env_file("/etc/kopi-webgis.env")
 
 PORT = int(os.environ.get("PORT", 8085))
