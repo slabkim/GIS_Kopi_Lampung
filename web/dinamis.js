@@ -49,10 +49,12 @@
     12: { label: "Pasir", hex: "#f0deaa" },
   };
   const LS_KEY = "kopi_lampung_periode_input_v1";
+  const API_PERIODS = "/api/periods";
 
   let G = null;            // grid
   let periods = [];        // {year, type, sumber, rain, cls, score, prov, kab}
   let curIdx = 0;
+  let useServerDB = false;
   let overlay = null, mode = "kelas", opacity = 0.75, playTimer = null;
   let gridLegend = [];
   let gridLegendTitle = "";
@@ -354,11 +356,80 @@
     return out;
   };
 
-  const addPeriod = (rec, { save = true, jump = true } = {}) => {
-    let rain;
-    if (rec.metode === "skenario") rain = buildRainScenario(rec.pct);
-    else rain = buildRainFromKab(rec.kab);
-    const res = computePeriod(rain);
+  const roundNum = (v, d = 2) => Number(Number(v).toFixed(d));
+
+  const formatStatsForApi = (o) => ({
+    ch: roundNum(o.ch, 2),
+    s1: roundNum(o.s1, 2), s1p: roundNum(o.s1p, 2),
+    s2: roundNum(o.s2, 2), s2p: roundNum(o.s2p, 2),
+    s3: roundNum(o.s3, 2), s3p: roundNum(o.s3p, 2),
+    n: roundNum(o.n, 2), np: roundNum(o.np, 2),
+    skor: roundNum(o.skor, 3),
+  });
+
+  const updateStorageNote = () => {
+    const note = $("dynStorageNote");
+    if (!note) return;
+    if (useServerDB) {
+      note.textContent = "Data tambahan tersimpan permanen di database MySQL server.";
+      note.className = "font-semibold text-emerald-700";
+    } else {
+      note.textContent = "Database server belum aktif; data tambahan sementara tersimpan di browser ini.";
+      note.className = "font-medium text-amber-700";
+    }
+  };
+
+  const fetchServerPeriods = async () => {
+    try {
+      const resp = await fetch(API_PERIODS, { headers: { Accept: "application/json" } });
+      if (!resp.ok) return { ok: false };
+      const data = await resp.json();
+      if (data && data.ok && Array.isArray(data.periods)) {
+        return { ok: true, periods: data.periods };
+      }
+      return { ok: false };
+    } catch {
+      return { ok: false };
+    }
+  };
+
+  const savePeriodToServer = async (rec, res) => {
+    const body = {
+      year: rec.year,
+      metode: rec.metode,
+      sumber: rec.sumber,
+      pct: rec.metode === "skenario" ? rec.pct : null,
+      kab: rec.metode === "kabupaten" ? rec.kab : null,
+      prov: formatStatsForApi(res.prov),
+      kab_stats: res.kab.map(formatStatsForApi),
+    };
+    const resp = await fetch(API_PERIODS, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok || !data.ok) {
+      throw new Error(data.msg || `Server menolak penyimpanan (HTTP ${resp.status}).`);
+    }
+    return data;
+  };
+
+  const deletePeriodFromServer = async (year = null) => {
+    const url = year === null ? API_PERIODS : `${API_PERIODS}/${encodeURIComponent(year)}`;
+    const resp = await fetch(url, { method: "DELETE" });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok || !data.ok) {
+      throw new Error(data.msg || `Gagal menghapus data di server (HTTP ${resp.status}).`);
+    }
+    return data;
+  };
+
+  const addPeriod = (rec, { save = true, jump = true, precomputed = null } = {}) => {
+    const rain = precomputed ? precomputed.rain : (
+      rec.metode === "skenario" ? buildRainScenario(rec.pct) : buildRainFromKab(rec.kab)
+    );
+    const res = precomputed ? precomputed.res : computePeriod(rain);
     // ganti jika tahun sama sudah ada sebagai input
     periods = periods.filter((p) => !(p.type === "input" && p.year === rec.year));
     if (periods.some((p) => p.year === rec.year && p.type === "baseline")) {
@@ -367,7 +438,7 @@
     }
     periods.push({ year: rec.year, type: "input", sumber: rec.sumber, rec, rain, ...res });
     periods.sort((a, b) => a.year - b.year);
-    if (save) saveInputs();
+    if (save && !useServerDB) saveInputs();
     renderTrend();
     renderInputList();
     if (jump) setPeriod(periods.findIndex((p) => p.year === rec.year && p.type === "input"));
@@ -393,10 +464,22 @@
           <button class="text-[9px] px-1.5 py-0.5 bg-red-50 text-red-700 border border-red-200 rounded hover:bg-red-100" data-del="${p.year}">Hapus</button>
         </span>
       </div>`).join("") : `<p class="text-[10px] text-slate-400 italic">Belum ada tahun tambahan.</p>`;
-    el.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", () => {
+    el.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", async () => {
       const y = +b.dataset.del;
+      if (useServerDB) {
+        b.disabled = true;
+        try {
+          await deletePeriodFromServer(y);
+        } catch (err) {
+          b.disabled = false;
+          alert(err.message);
+          return;
+        }
+      }
       periods = periods.filter((p) => !(p.type === "input" && p.year === y));
-      saveInputs(); renderTrend(); renderInputList(); setPeriod(Math.min(curIdx, periods.length - 1));
+      if (!useServerDB) saveInputs();
+      renderTrend(); renderInputList(); setPeriod(Math.min(curIdx, periods.length - 1));
+      if (useServerDB) flash(`Data ${y} dihapus dari database MySQL.`);
     }));
     el.querySelectorAll("[data-show]").forEach((b) => b.addEventListener("click", () => {
       setPeriod(periods.findIndex((p) => p.type === "input" && p.year === +b.dataset.show));
@@ -452,9 +535,14 @@
       if (m) $("dynInYear").value = m[1];
     });
 
-    $("dynBtnSubmit").addEventListener("click", () => {
+    $("dynBtnSubmit").addEventListener("click", async () => {
+      const btn = $("dynBtnSubmit");
       const year = parseInt($("dynInYear").value, 10);
       if (!(year >= 1981 && year <= 2100)) { alert("Masukkan tahun antara 1981 dan 2100."); return; }
+      if (periods.some((p) => p.year === year && p.type === "baseline")) {
+        alert(`Tahun ${year} sudah memiliki data CHIRPS. Pilih tahun lain.`);
+        return;
+      }
       const m = document.querySelector("input[name=dynMetode]:checked").value;
       let rec;
       if (m === "skenario") {
@@ -466,17 +554,51 @@
         $("dynManualBody").querySelectorAll("input").forEach((inp) => { kab[+inp.dataset.k] = parseFloat(inp.value) || 0; });
         rec = { year, metode: "kabupaten", kab, sumber: m === "csv" ? "CSV per daerah" : "Diisi lewat tabel" };
       }
-      if (addPeriod(rec)) {
+
+      const rain = rec.metode === "skenario" ? buildRainScenario(rec.pct) : buildRainFromKab(rec.kab);
+      const res = computePeriod(rain);
+
+      if (useServerDB) {
+        const prevText = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = "Menyimpan…";
+        try {
+          await savePeriodToServer(rec, res);
+        } catch (err) {
+          alert(`Gagal menyimpan ke database MySQL: ${err.message}`);
+          return;
+        } finally {
+          btn.disabled = false;
+          btn.textContent = prevText;
+        }
+      }
+
+      if (addPeriod(rec, { save: !useServerDB, jump: true, precomputed: { rain, res } })) {
         $("dynInYear").value = Math.max(...periods.map((p) => p.year)) + 1;
         if (!$("chkDinamis").checked) { $("chkDinamis").checked = true; $("chkDinamis").dispatchEvent(new Event("change")); }
-        flash(`Data ${year} ditambahkan. Peta, grafik, dan prioritas sudah diperbarui.`);
+        flash(useServerDB
+          ? `Data ${year} tersimpan ke database MySQL. Peta, grafik, dan prioritas sudah diperbarui.`
+          : `Data ${year} ditambahkan di browser. Peta, grafik, dan prioritas sudah diperbarui.`);
       }
     });
 
-    $("dynBtnReset").addEventListener("click", () => {
-      if (!confirm("Hapus semua tahun yang Anda tambahkan di browser ini? Data CHIRPS tetap tersedia.")) return;
+    $("dynBtnReset").addEventListener("click", async () => {
+      const msg = useServerDB
+        ? "Hapus semua tahun tambahan dari database MySQL server? Data CHIRPS bawaan tetap tersedia."
+        : "Hapus semua tahun yang Anda tambahkan di browser ini? Data CHIRPS tetap tersedia.";
+      if (!confirm(msg)) return;
+      if (useServerDB) {
+        try {
+          await deletePeriodFromServer(null);
+        } catch (err) {
+          alert(err.message);
+          return;
+        }
+      }
       periods = periods.filter((p) => p.type === "baseline");
-      saveInputs(); renderTrend(); renderInputList(); setPeriod(periods.length - 1);
+      if (!useServerDB) saveInputs();
+      renderTrend(); renderInputList(); setPeriod(periods.length - 1);
+      if (useServerDB) flash("Semua data tambahan dihapus dari database MySQL.");
     });
   };
 
@@ -573,8 +695,16 @@
       $("dynKabSelect").addEventListener("change", renderKabTrend);
 
       initDSS();
-      // periode input tersimpan
-      loadInputs().forEach((rec) => addPeriod(rec, { save: false, jump: false }));
+      // muat periode input tersimpan: utamakan database MySQL server, fallback ke browser
+      const remote = await fetchServerPeriods();
+      if (remote.ok) {
+        useServerDB = true;
+        remote.periods.forEach((rec) => addPeriod(rec, { save: false, jump: false }));
+      } else {
+        useServerDB = false;
+        loadInputs().forEach((rec) => addPeriod(rec, { save: false, jump: false }));
+      }
+      updateStorageNote();
       curIdx = periods.findIndex((p) => p.year === g.years[g.years.length - 1]);
 
       renderTrend();
