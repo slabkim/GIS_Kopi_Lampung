@@ -179,10 +179,18 @@
     $("dynYearLabel").innerText = p.year;
     $("dynYearBadge").innerText = p.type === "input" ? "Data tambahan" : "Data CHIRPS";
     $("dynYearBadge").dataset.source = p.type;
-    $("dynSlider").max = periods.length - 1;
-    $("dynSlider").value = curIdx;
-    $("dynTicks").innerHTML = periods.map((q, i) =>
-      `<span class="${i === curIdx ? "font-bold text-emerald-700" : ""} ${q.type === "input" ? "text-fuchsia-600" : ""}">${q.year}</span>`).join("");
+    const slider = $("dynSlider");
+    const lastIndex = periods.length - 1;
+    slider.max = lastIndex;
+    slider.value = curIdx;
+    slider.setAttribute("aria-valuetext", String(p.year));
+    slider.style.setProperty("--progress-year", `${100 * curIdx / (lastIndex || 1)}%`);
+    $("dynPrev").disabled = curIdx === 0;
+    $("dynNext").disabled = curIdx === lastIndex;
+    $("dynTicks").innerHTML = periods.map((period, index) => {
+      if (periods.length > 8 && index !== 0 && index !== lastIndex) return "";
+      return `<span class="${index === curIdx ? "current" : ""}">${period.year}</span>`;
+    }).join("");
     $("dynStatCH").innerText = `${fmt(p.prov.ch)} mm`;
     const prev = periods[curIdx - 1];
     for (const key of ["s1", "s2"]) {
@@ -203,6 +211,50 @@
     curIdx = Math.max(0, Math.min(periods.length - 1, i));
     renderOverlay();
     updatePanel();
+  };
+
+  const initTimeline = () => {
+    const play = $("dynPlay");
+    const toggle = $("periodToggle");
+    const panel = $("dynPanel");
+    const details = $("periodDetails");
+
+    const showDetails = open => {
+      details.hidden = !open;
+      toggle.setAttribute("aria-expanded", String(open));
+    };
+    toggle.addEventListener("click", () => showDetails(details.hidden));
+    document.addEventListener("pointerdown", event => {
+      if (!details.hidden && !panel.contains(event.target)) showDetails(false);
+    }, true);
+    panel.addEventListener("keydown", event => {
+      if (event.key === "Escape" && !details.hidden) {
+        showDetails(false);
+        toggle.focus();
+      }
+    });
+
+    const setPlaying = playing => {
+      clearInterval(playTimer);
+      playTimer = null;
+      play.setAttribute("aria-pressed", String(playing));
+      play.title = playing ? "Jeda urutan tahun" : "Putar urutan tahun";
+      play.setAttribute("aria-label", play.title);
+      if (!playing) return;
+      if (curIdx === periods.length - 1) setPeriod(0);
+      playTimer = setInterval(() => {
+        setPeriod(curIdx + 1);
+        if (curIdx === periods.length - 1) setPlaying(false);
+      }, 1300);
+    };
+    const chooseYear = index => {
+      if (playTimer) setPlaying(false);
+      setPeriod(index);
+    };
+    play.addEventListener("click", () => setPlaying(!playTimer));
+    $("dynSlider").addEventListener("input", event => chooseYear(event.target.valueAsNumber));
+    $("dynPrev").addEventListener("click", () => chooseYear(curIdx - 1));
+    $("dynNext").addEventListener("click", () => chooseYear(curIdx + 1));
   };
 
   // ---------------- Grafik tren ----------------
@@ -367,18 +419,6 @@
     skor: roundNum(o.skor, 3),
   });
 
-  const updateStorageNote = () => {
-    const note = $("dynStorageNote");
-    if (!note) return;
-    if (useServerDB) {
-      note.textContent = "Data tambahan tersimpan permanen di database MySQL server.";
-      note.className = "font-semibold text-emerald-700";
-    } else {
-      note.textContent = "Database server belum aktif; data tambahan sementara tersimpan di browser ini.";
-      note.className = "font-medium text-amber-700";
-    }
-  };
-
   const fetchServerPeriods = async () => {
     try {
       const resp = await fetch(API_PERIODS, { headers: { Accept: "application/json" } });
@@ -456,14 +496,24 @@
   const renderInputList = () => {
     const el = $("dynInputList");
     const ins = periods.filter((p) => p.type === "input");
-    el.innerHTML = ins.length ? ins.map((p) => `
-      <div class="flex items-center justify-between bg-fuchsia-50 border border-fuchsia-200 rounded px-2 py-1">
-        <span><b class="text-fuchsia-800">${p.year}</b> <span class="text-[9px] text-slate-500">${p.sumber}</span></span>
-        <span class="flex gap-1">
-          <button class="text-[9px] px-1.5 py-0.5 bg-white border rounded hover:bg-slate-50" data-show="${p.year}">Lihat</button>
-          <button class="text-[9px] px-1.5 py-0.5 bg-red-50 text-red-700 border border-red-200 rounded hover:bg-red-100" data-del="${p.year}">Hapus</button>
-        </span>
-      </div>`).join("") : `<p class="text-[10px] text-slate-400 italic">Belum ada tahun tambahan.</p>`;
+    $("annualHistory").hidden = !ins.length;
+    $("annualCount").textContent = `(${ins.length})`;
+    el.replaceChildren(...ins.map(p => {
+      const row = document.createElement("div");
+      row.className = "annual-record";
+      const label = document.createElement("span");
+      label.textContent = `${p.year} · ${p.sumber}`;
+      row.append(label);
+      for (const [action, text] of [["show", "Lihat"], ["del", "Hapus"]]) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset[action] = p.year;
+        button.textContent = text;
+        button.setAttribute("aria-label", `${text} data ${p.year}`);
+        row.append(button);
+      }
+      return row;
+    }));
     el.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", async () => {
       const y = +b.dataset.del;
       if (useServerDB) {
@@ -472,109 +522,193 @@
           await deletePeriodFromServer(y);
         } catch (err) {
           b.disabled = false;
-          alert(err.message);
+          $("annualError").textContent = err.message;
           return;
         }
       }
       periods = periods.filter((p) => !(p.type === "input" && p.year === y));
       if (!useServerDB) saveInputs();
       renderTrend(); renderInputList(); setPeriod(Math.min(curIdx, periods.length - 1));
-      if (useServerDB) flash(`Data ${y} dihapus dari database MySQL.`);
+      $("annualHistory").querySelector("summary").focus();
+      if ($("annualHistory").hidden) $("dynInYear").focus();
     }));
     el.querySelectorAll("[data-show]").forEach((b) => b.addEventListener("click", () => {
       setPeriod(periods.findIndex((p) => p.type === "input" && p.year === +b.dataset.show));
+      $("annualDialog").close();
     }));
   };
 
   const parseCSV = (text) => {
     const lines = text.replace(/\r/g, "").split("\n").filter((l) => l.trim());
-    const sep = lines[0].includes(";") ? ";" : ",";
+    const sep = lines[0]?.includes(";") ? ";" : ",";
     const vals = new Array(G.kab_names.length).fill(0);
-    let matched = 0;
     lines.slice(1).forEach((l) => {
       const cols = l.split(sep);
       const nm = normName(cols[0]);
       const v = parseFloat(String(cols[1]).replace(",", "."));
       const idx = G.kab_names.findIndex((k) => normName(k) === nm);
-      if (idx >= 0 && v > 0) { vals[idx] = v; matched++; }
+      if (idx >= 0 && v > 0) vals[idx] = v;
     });
-    return { vals, matched };
+    return { vals, matched: vals.filter(v => v > 0).length };
   };
 
   const fillManualTable = (vals) => {
     $("dynManualBody").innerHTML = G.kab_names.map((n, i) => `
-      <tr><td class="p-1 text-[10px]">${shortName(n)}</td>
-      <td class="p-1 text-right text-[10px] text-slate-400">${fmt(climKab[i])}</td>
-      <td class="p-1"><input type="number" step="10" min="0" data-k="${i}" value="${Math.round(vals[i])}"
-        class="w-20 text-right text-[10px] border border-slate-300 rounded px-1 py-0.5 focus:ring-1 focus:ring-fuchsia-500 focus:outline-none"></td></tr>`).join("");
+      <tr>
+        <th scope="row">${shortName(n)}</th>
+        <td>${fmt(climKab[i])}</td>
+        <td><input type="number" step="any" min="0" max="20000" required data-k="${i}"
+          aria-label="Curah hujan ${n} (mm/tahun)" value="${Math.round(vals[i])}"></td>
+      </tr>`).join("");
   };
 
   const initInputForm = () => {
-    const nextYear = Math.max(...periods.map((p) => p.year)) + 1;
-    $("dynInYear").value = nextYear;
-    fillManualTable(latestBaseline().kab.map((k) => k.ch));
+    const dialog = $("annualDialog");
+    const form = $("annualForm");
+    const trigger = $("openAnnual");
+    const yearInput = $("dynInYear");
+    const fileInput = $("dynCsvFile");
+    const csvInfo = $("dynCsvInfo");
+    const btn = $("dynBtnSubmit");
+    const base = latestBaseline().kab.map(k => k.ch);
 
-    document.querySelectorAll("input[name=dynMetode]").forEach((r) => r.addEventListener("change", () => {
-      const m = document.querySelector("input[name=dynMetode]:checked").value;
-      $("dynBox_csv").classList.toggle("hidden", m !== "csv");
-      $("dynBox_skenario").classList.toggle("hidden", m !== "skenario");
-      $("dynBox_manual").classList.toggle("hidden", m === "skenario");
-    }));
-    $("dynPct").addEventListener("input", (e) => { $("dynPctVal").innerText = `${e.target.value > 0 ? "+" : ""}${e.target.value}%`; });
-
-    $("dynCsvFile").addEventListener("change", async (e) => {
-      const f = e.target.files[0];
-      if (!f) return;
-      const txt = await f.text();
-      const { vals, matched } = parseCSV(txt);
-      $("dynCsvInfo").innerHTML = `<b>${matched}/${G.kab_names.length}</b> daerah cocok dengan data di <i>${f.name}</i>. Periksa atau ubah nilainya di tabel.`;
-      const base = latestBaseline().kab.map((k) => k.ch);
-      fillManualTable(vals.map((v, i) => v || base[i]));
-      $("dynCsvFile").dataset.loaded = "1";
-      const m = f.name.match(/(20\d\d)/);
-      if (m) $("dynInYear").value = m[1];
+    const showMethod = () => {
+      const method = form.elements.dynMetode.value;
+      $("dynBox_csv").hidden = method !== "csv";
+      $("dynBox_skenario").hidden = method !== "skenario";
+      $("dynBox_manual").hidden = method !== "manual" && !(method === "csv" && fileInput.dataset.loaded);
+      $("annualError").textContent = "";
+    };
+    const resetInput = () => {
+      form.reset();
+      yearInput.value = Math.max(...periods.map(p => p.year)) + 1;
+      delete fileInput.dataset.loaded;
+      $("csvName").textContent = "Pilih berkas CSV";
+      csvInfo.textContent = "";
+      csvInfo.removeAttribute("data-error");
+      $("dynPctVal").textContent = $("dynPct").value + "%";
+      fillManualTable(base);
+      showMethod();
+    };
+    $("scenarioYear").textContent = latestBaseline().year;
+    resetInput();
+    trigger.disabled = false;
+    trigger.addEventListener("click", () => {
+      $("annualHistory").open = false;
+      dialog.showModal();
+      dialog.querySelector(".annual-body").scrollTop = 0;
+    });
+    $("closeAnnual").addEventListener("click", () => dialog.close());
+    dialog.addEventListener("click", event => {
+      if (event.target === dialog) dialog.close();
+    });
+    dialog.addEventListener("close", () => trigger.focus({ preventScroll: true }));
+    form.querySelectorAll("input[name=dynMetode]").forEach(r => r.addEventListener("change", showMethod));
+    yearInput.addEventListener("input", () => {
+      $("yearError").textContent = "";
+      yearInput.removeAttribute("aria-invalid");
+    });
+    $("dynPct").addEventListener("input", e => {
+      $("dynPctVal").textContent = `${e.target.value > 0 ? "+" : ""}${e.target.value}%`;
     });
 
-    $("dynBtnSubmit").addEventListener("click", async () => {
-      const btn = $("dynBtnSubmit");
-      const year = parseInt($("dynInYear").value, 10);
-      if (!(year >= 1981 && year <= 2100)) { alert("Masukkan tahun antara 1981 dan 2100."); return; }
-      if (periods.some((p) => p.year === year && p.type === "baseline")) {
-        alert(`Tahun ${year} sudah memiliki data CHIRPS. Pilih tahun lain.`);
+    fileInput.addEventListener("change", async () => {
+      const f = fileInput.files[0];
+      delete fileInput.dataset.loaded;
+      $("csvName").textContent = f?.name || "Pilih berkas CSV";
+      csvInfo.textContent = "";
+      csvInfo.removeAttribute("data-error");
+      showMethod();
+      if (!f) return;
+      let txt;
+      try {
+        txt = await f.text();
+      } catch {
+        if (fileInput.files[0] !== f) return;
+        csvInfo.dataset.error = "true";
+        csvInfo.textContent = "Berkas gagal dibaca. Pilih berkas lain.";
         return;
       }
-      const m = document.querySelector("input[name=dynMetode]:checked").value;
+      if (fileInput.files[0] !== f) return;
+      const { vals, matched } = parseCSV(txt);
+      if (!matched) {
+        csvInfo.dataset.error = "true";
+        csvInfo.textContent = "Data daerah tidak terbaca. Periksa format kolom pada contoh CSV.";
+        return;
+      }
+      csvInfo.textContent = `${matched} dari ${G.kab_names.length} daerah cocok. ` +
+        (matched === G.kab_names.length ? "Periksa nilai pada tabel." : `Daerah lainnya memakai nilai ${latestBaseline().year}. Periksa tabel sebelum menghitung.`);
+      fillManualTable(vals.map((v, i) => v || base[i]));
+      fileInput.dataset.loaded = "1";
+      const year = f.name.match(/(20\d\d)/);
+      if (year) {
+        yearInput.value = year[1];
+        yearInput.dispatchEvent(new Event("input"));
+      }
+      showMethod();
+    });
+
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      if (btn.disabled) return;
+      $("annualError").textContent = "";
+      const year = yearInput.valueAsNumber;
+      const existing = periods.some(p => p.year === year && p.type === "baseline");
+      if (!yearInput.validity.valid || existing) {
+        $("yearError").textContent = existing
+          ? `Tahun ${year} sudah memiliki data CHIRPS. Pilih tahun lain.`
+          : "Masukkan tahun antara 1981 dan 2100.";
+        yearInput.setAttribute("aria-invalid", "true");
+        yearInput.focus();
+        return;
+      }
+      const m = form.elements.dynMetode.value;
       let rec;
       if (m === "skenario") {
         const pct = +$("dynPct").value;
         rec = { year, metode: "skenario", pct, sumber: `Skenario hujan ${pct > 0 ? "+" : ""}${pct}% dari ${latestBaseline().year}` };
       } else {
-        if (m === "csv" && !$("dynCsvFile").dataset.loaded) { alert("Pilih berkas CSV sebelum menghitung."); return; }
-        const kab = new Array(G.kab_names.length).fill(0);
-        $("dynManualBody").querySelectorAll("input").forEach((inp) => { kab[+inp.dataset.k] = parseFloat(inp.value) || 0; });
+        if (m === "csv" && !fileInput.dataset.loaded) {
+          csvInfo.dataset.error = "true";
+          if (!csvInfo.textContent) csvInfo.textContent = "Pilih berkas CSV sebelum menghitung.";
+          fileInput.focus();
+          return;
+        }
+        const invalid = $("dynManualBody").querySelector("input:invalid");
+        if (invalid) {
+          $("annualError").textContent = "Isi curah hujan setiap daerah antara 0 dan 20.000 mm.";
+          invalid.focus();
+          return;
+        }
+        const kab = Array.from($("dynManualBody").querySelectorAll("input"), input => input.valueAsNumber);
         rec = { year, metode: "kabupaten", kab, sumber: m === "csv" ? "CSV per daerah" : "Diisi lewat tabel" };
       }
 
       const rain = rec.metode === "skenario" ? buildRainScenario(rec.pct) : buildRainFromKab(rec.kab);
       const res = computePeriod(rain);
-
       if (useServerDB) {
         const prevText = btn.textContent;
         btn.disabled = true;
         btn.textContent = "Menyimpan…";
+        form.querySelector(".annual-body").inert = true;
+        trigger.disabled = true;
         try {
           await savePeriodToServer(rec, res);
         } catch (err) {
-          alert(`Gagal menyimpan ke database MySQL: ${err.message}`);
+          $("annualError").textContent = `Gagal menyimpan ke MySQL. ${err.message}`;
+          if (!dialog.open) flash($("annualError").textContent);
           return;
         } finally {
           btn.disabled = false;
           btn.textContent = prevText;
+          form.querySelector(".annual-body").inert = false;
+          trigger.disabled = false;
         }
       }
 
       if (addPeriod(rec, { save: !useServerDB, jump: true, precomputed: { rain, res } })) {
-        $("dynInYear").value = Math.max(...periods.map((p) => p.year)) + 1;
+        dialog.close();
+        resetInput();
         if (!$("chkDinamis").checked) { $("chkDinamis").checked = true; $("chkDinamis").dispatchEvent(new Event("change")); }
         flash(useServerDB
           ? `Data ${year} tersimpan ke database MySQL. Peta, grafik, dan prioritas sudah diperbarui.`
@@ -591,14 +725,14 @@
         try {
           await deletePeriodFromServer(null);
         } catch (err) {
-          alert(err.message);
+          $("annualError").textContent = err.message;
           return;
         }
       }
       periods = periods.filter((p) => p.type === "baseline");
       if (!useServerDB) saveInputs();
       renderTrend(); renderInputList(); setPeriod(periods.length - 1);
-      if (useServerDB) flash("Semua data tambahan dihapus dari database MySQL.");
+      yearInput.focus();
     });
   };
 
@@ -704,7 +838,6 @@
         useServerDB = false;
         loadInputs().forEach((rec) => addPeriod(rec, { save: false, jump: false }));
       }
-      updateStorageNote();
       curIdx = periods.findIndex((p) => p.year === g.years[g.years.length - 1]);
 
       renderTrend();
@@ -712,19 +845,7 @@
       initInputForm();
       setPeriod(curIdx);
 
-      // kontrol
-      $("dynSlider").addEventListener("input", (e) => setPeriod(+e.target.value));
-      $("dynPrev").addEventListener("click", () => setPeriod(curIdx - 1));
-      $("dynNext").addEventListener("click", () => setPeriod(curIdx + 1));
-      $("dynPlay").addEventListener("click", () => {
-        if (playTimer) { clearInterval(playTimer); playTimer = null; $("dynPlay").innerText = "▶"; return; }
-        $("dynPlay").innerText = "❚❚";
-        if (curIdx >= periods.length - 1) setPeriod(0);
-        playTimer = setInterval(() => {
-          if (curIdx >= periods.length - 1) { clearInterval(playTimer); playTimer = null; $("dynPlay").innerText = "▶"; return; }
-          setPeriod(curIdx + 1);
-        }, 1300);
-      });
+      initTimeline();
       if (!map) return;
       const gridToggle = $("chkDinamis");
       const staticToggle = $("chkSuitability");
@@ -762,7 +883,8 @@
       if (chkS && chkS.checked) { chkS.checked = false; chkS.dispatchEvent(new Event("change")); }
     } catch (err) {
       console.error("Gagal memuat modul dinamis:", err);
-      $("dynYearLabel").innerText = "Data tahunan gagal dimuat";
+      $("dynPanel").hidden = true;
+      flash("Data tahunan gagal dimuat.");
     }
   };
 

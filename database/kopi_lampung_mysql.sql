@@ -2,15 +2,15 @@
 -- Database MySQL: WebGIS Kesesuaian Lahan Kopi Robusta Provinsi Lampung
 -- Kompatibel dengan: MySQL 8.0+ dan MariaDB 10.5+
 -- Cara impor di VPS:
---   mysql -u root -p < database/kopi_lampung_mysql.sql
+--   mysql -u root -p < database/kopi_mysql.sql
 -- (Jika ingin memakai nama database lain, ubah/hapus baris CREATE DATABASE & USE)
 -- ============================================================================
 
-CREATE DATABASE IF NOT EXISTS `kopi_lampung`
+CREATE DATABASE IF NOT EXISTS `kopi`
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;
 
-USE `kopi_lampung`;
+USE `kopi`;
 
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;

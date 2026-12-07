@@ -84,13 +84,53 @@ function initSidebar() {
   });
 }
 
+function initRankPicker() {
+  const picker = document.getElementById("rankPicker");
+  const trigger = document.getElementById("rankTrigger");
+  const choices = document.getElementById("rankChoices");
+  const options = Array.from(choices.querySelectorAll("button"));
+  const setOpen = open => {
+    choices.hidden = !open;
+    trigger.setAttribute("aria-expanded", String(open));
+    if (open) choices.querySelector('[aria-pressed="true"]').focus();
+  };
+  trigger.addEventListener("click", () => setOpen(choices.hidden));
+  options.forEach(option => option.addEventListener("click", () => {
+    for (const item of options) {
+      item.setAttribute("aria-pressed", String(item === option));
+      document.getElementById(item.getAttribute("aria-controls")).hidden = item !== option;
+    }
+    document.getElementById("rankLabel").textContent = option.querySelector("strong").textContent;
+    setOpen(false);
+    trigger.focus();
+  }));
+  picker.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !choices.hidden) {
+      event.preventDefault();
+      setOpen(false);
+      trigger.focus();
+    } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      if (choices.hidden) return setOpen(true);
+      const step = event.key === "ArrowDown" ? 1 : -1;
+      options[(options.indexOf(event.target) + step + options.length) % options.length].focus();
+    }
+  });
+  for (const type of ["pointerdown", "focusin"]) {
+    document.addEventListener(type, event => {
+      if (!choices.hidden && !picker.contains(event.target)) setOpen(false);
+    });
+  }
+}
+
 // The script is loaded after the sidebar markup. Map dependencies load separately.
 initSidebar();
+initRankPicker();
 
 document.addEventListener("DOMContentLoaded", () => {
   // Global State
   let map, adminLayer, suitabilityLayer, highlightGroup;
-  let stationsLayer, isohyetLayer, rainZonesLayer;
+  let rainZonesLayer;
   let identifyMarker = null;
   let statsData = [];
   let kabGeoData = null;
@@ -188,8 +228,22 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
-  // Point Identify Tool (Data lahan di titik ini Titik)
+  let pointRequest = 0;
+  const clearPoint = () => {
+    pointRequest++;
+    document.getElementById("pointIdentifyCard").classList.add("hidden");
+    if (identifyMarker) {
+      map.removeLayer(identifyMarker);
+      identifyMarker = null;
+    }
+  };
+  document.getElementById("closePointCard").addEventListener("click", clearPoint);
+  document.getElementById("closeDistrictCard").addEventListener("click", () => {
+    document.getElementById("districtDetailCard").classList.add("hidden");
+  });
+
   const identifyPoint = async (lat, lon) => {
+    const request = ++pointRequest;
     // 1. Create or move inspection pin marker
     const pinIcon = L.divIcon({
       className: "identify-pin-icon",
@@ -236,9 +290,11 @@ document.addEventListener("DOMContentLoaded", () => {
           data = window.kopiIdentifyGrid(lat, lon);
         }
       }
+      if (request !== pointRequest) return;
       const dyn = window.kopiDynInfo ? window.kopiDynInfo(lat, lon) : null;
 
       if (!data.valid) {
+        document.getElementById("pointIdentifyCard").classList.add("hidden");
         identifyMarker.bindPopup(`
           <div class="p-3 text-xs font-sans text-slate-600">
             <b class="text-amber-800 block mb-1">Titik yang dipilih</b>
@@ -455,90 +511,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
-  // Load BMKG Weather & Rainfall Stations
-  const loadStations = async () => {
-    try {
-      const resp = await fetch("data/stasiun_pos_hujan_lampung.geojson");
-      const data = await resp.json();
-
-      stationsLayer = L.geoJSON(data, {
-        pointToLayer: (feature, latlng) => {
-          const icon = L.divIcon({
-            className: "custom-station-icon",
-            html: `
-              <div class="w-3 h-3 bg-sky-600 rounded-full border-2 border-white shadow-md hover:scale-125 transition-transform"></div>
-            `,
-            iconSize: [12, 12],
-            iconAnchor: [6, 6]
-          });
-          return L.marker(latlng, { icon: icon });
-        },
-        onEachFeature: (feature, layer) => {
-          const p = feature.properties;
-          layer.bindTooltip(`<b>${p.NAMA_STASIUN}</b><br>${p.CH_TAHUNAN_MM} mm/tahun`, {
-            direction: "right",
-            offset: [6, 0],
-            className: "bg-sky-950/90 text-white text-[10px] rounded px-1.5 py-0.5 border border-sky-500/30"
-          });
-
-          const popupHtml = `
-            <div class="p-3 text-xs font-sans max-w-xs">
-              <div class="flex items-center gap-1.5 mb-1.5 text-sky-700 font-bold border-b pb-1">
-                <span class="w-2.5 h-2.5 rounded-full bg-sky-600 inline-block"></span>
-                <span class="text-sm text-slate-900">${p.NAMA_STASIUN}</span>
-              </div>
-              <div class="bg-sky-50 text-sky-900 px-2 py-1 rounded font-semibold text-xs mb-2 border border-sky-200">
-                Rata-rata curah hujan: <b>${Number(p.CH_TAHUNAN_MM).toLocaleString("id-ID")} mm/tahun</b>
-              </div>
-              <div class="text-slate-600 space-y-1 text-[11px]">
-                <div>Wilayah: <b class="text-slate-800">${p.KAB_KOTA}</b></div>
-                <div>Jenis pos: <b>${p.TIPE_POS}</b></div>
-                <div class="text-[10px] text-slate-400 pt-1 border-t">${p.SUMBER} (1991–2020)</div>
-              </div>
-            </div>
-          `;
-          layer.bindPopup(popupHtml);
-        }
-      });
-
-      bindVectorLayer("chkStations", stationsLayer, "legendStations", "", [
-        { label: "Pos hujan BMKG", shape: "point", hex: "#0284c7" }
-      ], "front");
-    } catch (err) {
-      console.error("Gagal memuat stasiun BMKG:", err);
-    }
-  };
-
-  // Load Isohyet Lines
-  const loadIsohyet = async () => {
-    try {
-      const resp = await fetch("data/isohyet_garis_lampung.geojson");
-      const data = await resp.json();
-
-      isohyetLayer = L.geoJSON(data, {
-        style: {
-          color: "#0284c7",
-          weight: 1.5,
-          dashArray: "4, 4",
-          opacity: 0.85
-        },
-        onEachFeature: (feature, layer) => {
-          const ch = feature.properties.CH_MM;
-          layer.bindTooltip(`Isohyet: ${ch} mm/tahun`, {
-            sticky: true,
-            className: "bg-sky-900 text-white text-[10px] px-1 py-0.5 rounded shadow"
-          });
-        }
-      });
-
-      bindVectorLayer("chkIsohyet", isohyetLayer, "legendIsohyet", "", [
-        { label: "Garis curah hujan", shape: "line", hex: "#0284c7" }
-      ]);
-    } catch (err) {
-      console.error("Gagal memuat garis isohyet:", err);
-    }
-  };
-
   // Load Rain Zones
   const loadRainZones = async () => {
     try {
@@ -750,11 +722,7 @@ document.addEventListener("DOMContentLoaded", () => {
       document.getElementById("btnResetView").addEventListener("click", () => {
         sel.value = "ALL";
         document.getElementById("districtDetailCard").classList.add("hidden");
-        document.getElementById("pointIdentifyCard").classList.add("hidden");
-        if (identifyMarker) {
-          map.removeLayer(identifyMarker);
-          identifyMarker = null;
-        }
+        clearPoint();
         clearHighlight();
         map.setView([-4.9, 105.1], 9);
       });
@@ -839,8 +807,6 @@ document.addEventListener("DOMContentLoaded", () => {
     loadSuitability(),
     loadAdmin(),
     loadStats(),
-    loadStations(),
-    loadIsohyet(),
     loadRainZones()
   ]).then(() => {
     setTimeout(() => {

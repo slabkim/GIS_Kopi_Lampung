@@ -43,20 +43,11 @@
         <button type="button" class="tab-btn rail-button" id="nav-tab-legend" role="tab" aria-controls="tab-legend" aria-selected="true" tabindex="0" data-tab="tab-legend">
           <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m3 6 5-2 8 3 5-2v13l-5 2-8-3-5 2zM8 4v13m8-10v13"/></svg><span class="rail-label">Kriteria</span>
         </button>
-        <button type="button" class="tab-btn rail-button" id="nav-tab-base" role="tab" aria-controls="tab-base" aria-selected="false" tabindex="-1" data-tab="tab-base">
-          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v12c0 4 16 4 16 0v-12M4 11.5c0 4 16 4 16 0"/></svg><span class="rail-label">Data dasar</span>
-        </button>
         <button type="button" class="tab-btn rail-button" id="nav-tab-rankings" role="tab" aria-controls="tab-rankings" aria-selected="false" tabindex="-1" data-tab="tab-rankings">
           <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 20h18M4 20v-8h5m0 8V5h6v15m0-11h5v11"/></svg><span class="rail-label">Peringkat</span>
         </button>
-        <button type="button" class="tab-btn rail-button" id="nav-tab-chart" role="tab" aria-controls="tab-chart" aria-selected="false" tabindex="-1" data-tab="tab-chart">
-          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 3.5a8.5 8.5 0 1 0 10.5 10.6H10z"/><path d="M14 2.5V10h7.5A8.5 8.5 0 0 0 14 2.5Z"/></svg><span class="rail-label">Grafik</span>
-        </button>
         <button type="button" class="tab-btn rail-button" id="nav-tab-tren" role="tab" aria-controls="tab-tren" aria-selected="false" tabindex="-1" data-tab="tab-tren">
           <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5v15h18M6 15l5-5 4 2 6-7m-5 0h5v5"/></svg><span class="rail-label">Tren &amp; data</span>
-        </button>
-        <button type="button" class="tab-btn rail-button" id="nav-tab-dss" role="tab" aria-controls="tab-dss" aria-selected="false" tabindex="-1" data-tab="tab-dss">
-          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 21V4c4-3 9 3 14 0v10c-5 3-10-3-14 0"/></svg><span class="rail-label">Prioritas</span>
         </button>
         <button type="button" class="tab-btn rail-button" id="nav-tab-meta" role="tab" aria-controls="tab-meta" aria-selected="false" tabindex="-1" data-tab="tab-meta">
           <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4.5c3-1 6-.7 9 1.5 3-2.2 6-2.5 9-1.5V19c-3-1-6-.7-9 1.5-3-2.2-6-2.5-9-1.5zM12 6v14"/></svg><span class="rail-label">Metode</span>
@@ -79,7 +70,12 @@
           <span class="w-2 h-2 rounded-full bg-sky-600 animate-pulse"></span>
           Titik yang dipilih
         </span>
-        <span id="cardPointClassBadge" class="px-1.5 py-0.5 rounded text-[10px] font-bold text-white shadow-sm" style="background-color: #15803d">S1</span>
+        <div class="card-actions">
+          <span id="cardPointClassBadge" class="px-1.5 py-0.5 rounded text-[10px] font-bold text-white shadow-sm" style="background-color: #15803d">S1</span>
+          <button type="button" id="closePointCard" class="card-close" aria-label="Tutup informasi titik" title="Tutup informasi titik">
+            <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg>
+          </button>
+        </div>
       </div>
       <div class="flex justify-between items-baseline mb-1.5">
         <h3 id="cardPointLocation" class="font-bold text-slate-900 text-xs">Kabupaten ...</h3>
@@ -98,7 +94,12 @@
     <div id="districtDetailCard" class="hidden p-2.5 bg-emerald-50 border-b border-emerald-200 text-xs shrink-0">
       <div class="flex justify-between items-center mb-1">
         <h3 id="cardDistName" class="font-bold text-emerald-950 text-xs">Nama Kabupaten</h3>
-        <span id="cardDistScore" class="bg-emerald-200 text-emerald-900 font-bold px-1.5 py-0.5 rounded text-[10px]">Skor: 2,75</span>
+        <div class="card-actions">
+          <span id="cardDistScore" class="bg-emerald-200 text-emerald-900 font-bold px-1.5 py-0.5 rounded text-[10px]">Skor: 2,75</span>
+          <button type="button" id="closeDistrictCard" class="card-close" aria-label="Tutup informasi wilayah" title="Tutup informasi wilayah">
+            <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg>
+          </button>
+        </div>
       </div>
       <div class="grid grid-cols-2 gap-1 text-slate-600 mb-2 text-[11px]">
         <div>Luas: <b id="cardDistArea" class="text-slate-800">0 Ha</b></div>
@@ -195,72 +196,63 @@
         </div>
       </div>
 
-      <!-- TAB 2: DATA DASAR (BASE LAYERS) -->
-      <div id="tab-base" role="tabpanel" aria-labelledby="nav-tab-base" tabindex="0" class="tab-pane hidden">
-          <h2>Data dasar peta</h2>
-            <section class="soil-layer" aria-labelledby="soilHeading">
-              <h3 id="soilHeading">Karakteristik tanah</h3>
-              <p>Tekstur lapisan tanah pada kedalaman 0–30 cm, dikelompokkan menurut kelas USDA.</p>
-              <dl class="soil-meta">
-                <div><dt>Sumber</dt><dd>ISRIC SoilGrids 2.0</dd></div>
-                <div><dt>Grid analisis</dt><dd>±1,1 km</dd></div>
-              </dl>
-              <ul id="soilClasses" aria-label="Kelas tekstur di Lampung"></ul>
-              <label class="soil-control" for="soilLayer">
-                <span>Tampilkan tekstur tanah di peta</span>
-                <input id="soilLayer" type="checkbox" role="switch" aria-controls="map" disabled>
-              </label>
-            </section>
-            <dl class="base-sources">
-              <div><dt>Batas kabupaten dan kota</dt><dd>15 wilayah dari BIG (TASWIL 2023), skala 1:50.000.</dd></div>
-              <div><dt>Pos hujan BMKG</dt><dd>61 pos pengamatan dengan data hujan 1991–2020.</dd></div>
-              <div><dt>Garis curah hujan</dt><dd>Garis yang menghubungkan lokasi dengan curah hujan tahunan yang sama, tiap selang 250 mm. Data dari CHIRPS v2.0 dan BMKG.</dd></div>
-            </dl>
-      </div>
-
-      <!-- TAB 2: PERINGKAT DAERAH -->
       <div id="tab-rankings" role="tabpanel" aria-labelledby="nav-tab-rankings" tabindex="0" class="tab-pane hidden space-y-2 text-xs">
-        <div class="flex justify-between items-center mb-1">
-          <h2 class="font-bold text-slate-800 text-sm">Peringkat luas S1</h2>
-          <span class="text-[10px] text-slate-500">Pilih daerah untuk melihat petanya</span>
+        <h2>Peringkat daerah</h2>
+        <div class="rank-picker" id="rankPicker">
+          <button id="rankTrigger" type="button" aria-expanded="false" aria-controls="rankChoices">
+            <span id="rankLabel">Luas S1</span>
+            <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div id="rankChoices" role="group" aria-label="Urutkan daerah berdasarkan" hidden>
+            <button type="button" aria-controls="rankArea" aria-pressed="true"><strong>Luas S1</strong><small>Hektare pada peta acuan 100 m</small></button>
+            <button type="button" aria-controls="rankPriority" aria-pressed="false"><strong>Prioritas</strong><small>Persentase S1 pada tahun terpilih</small></button>
+          </div>
         </div>
-        <div class="overflow-x-auto rounded border border-slate-200">
-          <table class="w-full text-[11px] text-left">
-            <thead class="bg-slate-100 font-semibold text-slate-700">
-              <tr>
-                <th class="p-2 border-b">Daerah</th>
-                <th class="p-2 border-b text-right">S1 · Sangat sesuai</th>
-                <th class="p-2 border-b text-right">S2 · Cukup sesuai</th>
-                <th class="p-2 border-b text-center">Skor</th>
-              </tr>
-            </thead>
-            <tbody id="tableRankingsBody" class="divide-y divide-slate-100">
-              <!-- Populated by JS -->
-            </tbody>
-          </table>
+        <div id="rankArea">
+          <p>Urutan berdasarkan luas lahan sangat sesuai pada peta acuan 100 m. Pilih daerah untuk melihat lokasinya di peta.</p>
+          <div class="overflow-x-auto rounded border border-slate-200">
+            <table aria-label="Peringkat luas S1 pada peta acuan" class="w-full text-[11px] text-left">
+              <thead class="bg-slate-100 font-semibold text-slate-700">
+                <tr>
+                  <th class="p-2 border-b">Daerah</th>
+                  <th class="p-2 border-b text-right">S1 · Sangat sesuai</th>
+                  <th class="p-2 border-b text-right">S2 · Cukup sesuai</th>
+                  <th class="p-2 border-b text-center">Skor</th>
+                </tr>
+              </thead>
+              <tbody id="tableRankingsBody" class="divide-y divide-slate-100">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div id="rankPriority" hidden>
+          <header class="priority-heading">
+            <h3>Prioritas pengembangan robusta</h3>
+            <p>Daerah diurutkan menurut persentase lahan S1 dari luas yang dianalisis pada tahun terpilih. Pilih angka prioritas untuk melihat rekomendasi.</p>
+            <ul id="priorityKey" aria-label="Ambang persentase S1 per tingkat prioritas"></ul>
+          </header>
+          <div class="priority-period"><h3>Tahun analisis</h3><span id="dssYear"></span></div>
+          <div class="priority-results">
+            <table class="priority-table" aria-label="Prioritas daerah menurut persentase S1">
+              <thead>
+                <tr><th scope="col">Daerah</th><th scope="col" aria-sort="descending">Lahan S1</th><th scope="col">Prioritas</th></tr>
+              </thead>
+              <tbody id="dssBody"></tbody>
+            </table>
+          </div>
+          <details class="priority-purpose">
+            <summary>Tujuan dan pengguna</summary>
+            <p>Perubahan curah hujan dapat mengubah luas lahan yang sesuai untuk perluasan kebun setiap tahun. Dinas Perkebunan, Bappeda, penyuluh, kelompok tani, koperasi, dan investor kopi dapat membandingkan daerah sebelum menentukan lokasi pengembangan.</p>
+          </details>
         </div>
       </div>
 
-      <!-- TAB 3: GRAFIK STATISTIK -->
-      <div id="tab-chart" role="tabpanel" aria-labelledby="nav-tab-chart" tabindex="0" class="tab-pane hidden space-y-4 text-xs">
-        <div>
-          <h2 class="font-bold text-slate-800 text-sm mb-1">Luas tiap kelas per daerah</h2>
-          <p class="text-[11px] text-slate-500 mb-2">Luas dalam hektare untuk tiap kabupaten dan kota.</p>
-          <div class="h-64 bg-slate-50 p-2 rounded-lg border border-slate-200">
-            <canvas id="chartPotensi"></canvas>
-          </div>
-        </div>
-
-        <div>
-          <h2 class="font-bold text-slate-800 text-sm mb-1">Pembagian luas lahan menurut kelas</h2>
-          <div class="h-48 bg-slate-50 p-2 rounded-lg border border-slate-200 flex justify-center">
-            <canvas id="chartPie"></canvas>
-          </div>
-        </div>
-      </div>
-
-      <!-- TAB TREN + INPUT PERIODE BARU (DINAMIS) -->
       <div id="tab-tren" role="tabpanel" aria-labelledby="nav-tab-tren" tabindex="0" class="tab-pane hidden space-y-3 text-xs">
+        <button type="button" class="annual-action" id="openAnnual" aria-haspopup="dialog" aria-controls="annualDialog" disabled>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          Tambah data tahunan
+        </button>
         <div>
           <h2 class="font-bold text-slate-800 text-sm">Kesesuaian lahan dari tahun ke tahun</h2>
           <p class="text-[10px] text-slate-500 mb-1">Grafik menunjukkan luas tiap kelas (%) dan rata-rata curah hujan. Pilih titik untuk melihat tahun itu. Tanda * menunjukkan data yang Anda tambahkan.</p>
@@ -274,92 +266,58 @@
           <div class="h-44 bg-slate-50 p-2 rounded-lg border border-slate-200"><canvas id="chartKabTren"></canvas></div>
         </div>
 
-        <div class="p-2.5 rounded-lg border-2 border-fuchsia-300 bg-fuchsia-50/60 space-y-2">
-          <h2 class="font-bold text-fuchsia-900 text-sm flex items-center gap-1">Tambah data tahunan</h2>
-          <p class="text-[10px] text-slate-600 leading-tight">Masukkan curah hujan untuk tahun yang ingin Anda lihat. Hasilnya akan muncul di peta, grafik, dan tab Prioritas.</p>
-          <div class="flex items-center gap-2">
-            <label class="text-[10px] font-semibold text-slate-700" for="dynInYear">Tahun</label>
-            <input id="dynInYear" type="number" class="w-20 text-[11px] border border-slate-300 rounded px-1.5 py-0.5">
+        <div>
+          <h2 class="font-bold text-slate-800 text-sm mb-1">Luas per daerah</h2>
+          <p class="text-[11px] text-slate-500 mb-2">Luas tiap kelas dalam hektare pada peta acuan 100 m. Grafik ini tetap saat tahun berubah.</p>
+          <div class="h-64 bg-slate-50 p-2 rounded-lg border border-slate-200">
+            <canvas id="chartPotensi"></canvas>
           </div>
-          <div class="flex flex-wrap gap-x-3 gap-y-1 text-[10px]">
-            <label class="flex items-center gap-1"><input type="radio" name="dynMetode" value="csv" checked> Unggah CSV</label>
-            <label class="flex items-center gap-1"><input type="radio" name="dynMetode" value="manual"> Isi tabel</label>
-            <label class="flex items-center gap-1"><input type="radio" name="dynMetode" value="skenario"> Skenario iklim</label>
+        </div>
+
+        <div>
+          <h2 class="font-bold text-slate-800 text-sm mb-1">Komposisi lahan Lampung</h2>
+          <div class="h-48 bg-slate-50 p-2 rounded-lg border border-slate-200 flex justify-center">
+            <canvas id="chartPie"></canvas>
           </div>
-          <div id="dynBox_csv" class="space-y-1">
-            <input id="dynCsvFile" type="file" accept=".csv,.txt" class="block w-full text-[10px] file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:bg-fuchsia-600 file:text-white">
-            <p class="text-[9px] text-slate-500">Judul kolom CSV: <code>kabupaten,curah_hujan_mm</code>. <a href="data/dinamis/contoh_input_2024.csv" download class="text-fuchsia-700 underline">Unduh contoh CSV</a> dengan data CHIRPS 2024.</p>
-            <p id="dynCsvInfo" class="text-[10px] text-fuchsia-800"></p>
-          </div>
-          <div id="dynBox_skenario" class="hidden">
-            <div class="flex justify-between text-[10px]"><span>Perubahan hujan dari tahun acuan terakhir</span><b id="dynPctVal">-20%</b></div>
-            <input id="dynPct" type="range" min="-50" max="50" step="5" value="-20" class="w-full accent-fuchsia-600">
-            <p class="text-[9px] text-slate-500">Contoh: pilih −20% untuk mencoba tahun dengan hujan 20% lebih sedikit.</p>
-          </div>
-          <div id="dynBox_manual" class="">
-            <div class="max-h-48 overflow-y-auto border border-slate-200 rounded bg-white">
-              <table class="w-full">
-                <thead class="bg-slate-100 text-[9px] text-slate-600 sticky top-0"><tr><th class="p-1 text-left">Kabupaten/Kota</th><th class="p-1 text-right">Rata-rata (mm) <span id="dynClimInfo"></span></th><th class="p-1 text-right">Hujan baru (mm)</th></tr></thead>
-                <tbody id="dynManualBody"></tbody>
-              </table>
-            </div>
-          </div>
-          <div class="flex gap-1.5">
-            <button id="dynBtnSubmit" class="flex-1 bg-fuchsia-600 hover:bg-fuchsia-700 text-white font-bold text-[11px] py-1.5 rounded shadow">Hitung dan tampilkan</button>
-            <button id="dynBtnReset" class="px-2 bg-white border border-slate-300 hover:bg-slate-100 text-[10px] rounded" title="Hapus semua tahun yang Anda tambahkan">Hapus data tambahan</button>
-          </div>
-          <div id="dynInputList" class="space-y-1 text-[10px]"></div>
-          <p class="text-[9px] text-slate-500 leading-tight">Hujan tiap sel berubah sebanding dengan perubahan hujan kabupaten terhadap rata-ratanya. <span id="dynStorageNote" class="font-medium text-slate-600">Memeriksa koneksi database…</span></p>
         </div>
       </div>
 
-      <!-- TAB DSS -->
-      <div id="tab-dss" role="tabpanel" aria-labelledby="nav-tab-dss" tabindex="0" class="tab-pane hidden">
-        <header class="priority-heading">
-          <h2>Prioritas pengembangan robusta</h2>
-          <p>Semakin besar bagian wilayah yang tergolong sangat sesuai (S1), semakin tinggi peringkatnya. Persentase dihitung dari luas yang dianalisis di tiap daerah.</p>
-          <ul id="priorityKey" aria-label="Ambang persentase S1 per tingkat prioritas"></ul>
-        </header>
-        <div class="priority-period"><h3>Peringkat daerah</h3><span id="dssYear"></span></div>
-        <div class="priority-results">
-          <table class="priority-table" aria-label="Prioritas daerah menurut persentase S1">
-            <thead>
-              <tr><th scope="col">Daerah</th><th scope="col" aria-sort="descending">Lahan S1</th><th scope="col">Prioritas</th></tr>
-            </thead>
-            <tbody id="dssBody"></tbody>
-          </table>
-        </div>
-        <details class="priority-purpose">
-          <summary>Tujuan dan pengguna</summary>
-          <p>Perubahan curah hujan dapat mengubah luas lahan yang sesuai untuk perluasan kebun setiap tahun. Dinas Perkebunan, Bappeda, penyuluh, kelompok tani, koperasi, dan investor kopi dapat membandingkan daerah sebelum menentukan lokasi pengembangan.</p>
-        </details>
-      </div>
-
-      <!-- TAB 4: METODOLOGI & SUMBER DATA -->
       <div id="tab-meta" role="tabpanel" aria-labelledby="nav-tab-meta" tabindex="0" class="tab-pane hidden space-y-3 text-xs text-slate-600">
         <div>
-          <h2 class="font-bold text-slate-800 text-sm mb-1">Cara menilai lahan</h2>
-          <p class="leading-relaxed">
-            Penilaian mengikuti pedoman FAO dan BBSDLP Kementerian Pertanian. Peta utama menggabungkan ketinggian, curah hujan, dan tekstur tanah dalam proyeksi <b>UTM Zona 48S (EPSG:32748)</b>. Setiap sel mewakili 100 × 100 meter (1 ha).
-          </p>
+          <h2>Cara menilai lahan</h2>
+          <p>Penilaian mengikuti pedoman FAO dan BBSDLP Kementerian Pertanian. Skor setiap sel dihitung dengan menjumlahkan tiga skor berbobot, yaitu ketinggian (35%), curah hujan (35%), dan tekstur tanah (30%). Batas kelas S1 hingga N tersedia di tab Kriteria.</p>
         </div>
-
-        <div class="space-y-2 pt-2 border-t border-slate-200">
-          <h3 class="font-semibold text-slate-800">Sumber Data Terbuka:</h3>
-          <ul class="space-y-1 list-disc list-inside">
-            <li><b>Batas Administrasi:</b> Badan Informasi Geospasial (BIG) & Kepmendagri 2022.</li>
-            <li><b>Ketinggian:</b> Copernicus DEM GLO-30 (AWS Open Data), resolusi 30 meter.</li>
-            <li><b>Tekstur Tanah:</b> ISRIC SoilGrids 2.0 (Open Data License), persentase pasir, debu, dan liat pada kedalaman 0–30 cm. Kelas tekstur mengikuti standar USDA.</li>
-            <li><b>Curah Hujan:</b> CHIRPS v2.0 Global Annual (Climate Hazards Center, UC Santa Barbara), gabungan data beberapa tahun.</li>
-          </ul>
+        <div>
+          <h2>Dua skala analisis</h2>
+          <dl class="base-sources">
+            <div><dt>Peta acuan</dt><dd>Setiap sel berukuran 100 × 100 m (1 ha) dalam proyeksi UTM zona 48S (EPSG:32748). Peta ini digunakan untuk peringkat luas S1.</dd></div>
+            <div><dt>Peta tahunan</dt><dd>Analisis tren dan prioritas memakai sel 0,01° (sekitar 1,1 km, EPSG:4326). Hujan berubah setiap tahun, sementara ketinggian dan tekstur tanah tetap.</dd></div>
+          </dl>
         </div>
-
-        <div class="space-y-1 pt-2 border-t border-slate-200">
-          <h3 class="font-semibold text-slate-800">Cara membandingkan tahun</h3>
-          <p class="leading-relaxed">Peta tahunan memakai data hujan CHIRPS 2018–2023. Setiap sel berukuran 0,01° (sekitar 1,1 km, EPSG:4326). Nilai ketinggian dan tekstur tanah tetap. Skor tiap tahun menggabungkan ketinggian (35%), hujan (35%), dan tekstur tanah (30%). Lihat batas skor tiap kelas di tab Kriteria. Untuk menambahkan tahun, buka tab <b>Tren &amp; data</b>.</p>
-          <p class="leading-relaxed">Pada peta hujan, setiap warna mewakili rentang 500 mm per tahun.</p>
-        </div>
-
+        <section>
+          <h2>Data dasar penilaian</h2>
+          <dl class="base-sources">
+            <div><dt>Ketinggian</dt><dd>Copernicus DEM GLO-30 dari AWS Open Data dengan resolusi 30 m.</dd></div>
+            <div><dt>Curah hujan</dt><dd>CHIRPS v2.0 dari Climate Hazards Center, UC Santa Barbara. Peta acuan memakai gabungan beberapa tahun. Seri tahunan mencakup 2018–2023. Setiap warna pada peta hujan mewakili rentang 500 mm/tahun.</dd></div>
+            <div>
+              <dt>Tekstur tanah</dt>
+              <dd>
+                ISRIC SoilGrids 2.0 menyediakan data persentase pasir, debu, dan liat pada kedalaman 0–30 cm untuk menentukan kelas tekstur USDA.
+                <ul id="soilClasses" aria-label="Kelas tekstur di Lampung"></ul>
+                <label class="soil-control" for="soilLayer">
+                  <span>Tampilkan tekstur tanah di peta</span>
+                  <input id="soilLayer" type="checkbox" role="switch" aria-controls="map" disabled>
+                </label>
+              </dd>
+            </div>
+          </dl>
+        </section>
+        <section>
+          <h2>Data pendukung peta</h2>
+          <dl class="base-sources">
+            <div><dt>Batas kabupaten dan kota</dt><dd>15 wilayah dari BIG (TASWIL 2023), skala 1:50.000, dan Kepmendagri 2022.</dd></div>
+          </dl>
+        </section>
       </div>
 
     </div>
@@ -426,14 +384,6 @@
       <div class="space-y-1 pt-1.5 mt-1.5 border-t border-slate-200 text-[11px]">
         <label class="block text-[9px] uppercase font-bold text-sky-800 mb-0.5">Curah hujan</label>
         <label class="flex items-center gap-1.5 cursor-pointer font-medium hover:text-sky-700">
-          <input type="checkbox" id="chkStations" checked class="rounded text-sky-600 focus:ring-sky-500">
-          <span>Pos Hujan BMKG (61 Titik)</span>
-        </label>
-        <label class="flex items-center gap-1.5 cursor-pointer font-medium hover:text-sky-700">
-          <input type="checkbox" id="chkIsohyet" class="rounded text-sky-600 focus:ring-sky-500">
-          <span>Garis curah hujan</span>
-        </label>
-        <label class="flex items-center gap-1.5 cursor-pointer font-medium hover:text-sky-700">
           <input type="checkbox" id="chkRainZones" class="rounded text-sky-600 focus:ring-sky-500">
           <span>Zona curah hujan</span>
         </label>
@@ -458,39 +408,118 @@
       <div id="legendGrid" hidden></div>
       <div id="legendZones" hidden></div>
       <div id="legendAdmin" hidden></div>
-      <div id="legendIsohyet" hidden></div>
-      <div id="legendStations" hidden></div>
     </aside>
-    </div>
-    <!-- Floating Time-Slider Panel (Top-Center) -->
-    <div id="dynPanel" class="period-panel">
-      <div class="period-heading">
-        <div class="period-year">
-          <span>Tahun</span>
-          <b id="dynYearLabel" class="text-lg leading-none text-slate-900">…</b>
-          <span id="dynYearBadge" class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-sky-100 text-sky-800">Memuat…</span>
-        </div>
-        <select id="dynMode" aria-label="Data yang ditampilkan" class="text-[10px] border border-slate-300 rounded px-1 py-0.5" disabled>
-          <option value="kelas">Kelas kesesuaian</option>
-          <option value="hujan">Curah hujan (mm/tahun)</option>
-        </select>
-      </div>
+    <section id="dynPanel" class="period-panel" aria-label="Periode analisis">
       <div class="period-controls">
-        <button id="dynPrev" aria-label="Tahun sebelumnya" class="w-6 h-6 rounded bg-slate-100 hover:bg-slate-200 font-bold">‹</button>
-        <button id="dynPlay" aria-label="Putar atau jeda urutan tahun" class="w-6 h-6 rounded bg-fuchsia-600 hover:bg-fuchsia-700 text-white font-bold">▶</button>
-        <button id="dynNext" aria-label="Tahun berikutnya" class="w-6 h-6 rounded bg-slate-100 hover:bg-slate-200 font-bold">›</button>
-        <div class="period-slider">
-          <input id="dynSlider" aria-label="Pilih tahun" type="range" min="0" max="0" value="0" step="1" class="w-full accent-fuchsia-600 cursor-pointer">
-          <div id="dynTicks" class="flex justify-between text-[9px] text-slate-500 -mt-0.5"></div>
+        <button type="button" id="dynPrev" aria-label="Tahun sebelumnya" title="Tahun sebelumnya">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+        </button>
+        <button type="button" id="dynPlay" aria-label="Putar urutan tahun" title="Putar urutan tahun" aria-pressed="false">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path class="play-icon" d="M7 4v16l13-8z"/>
+            <path class="pause-icon" d="M6 5h4v14H6zM14 5h4v14h-4z"/>
+          </svg>
+        </button>
+        <button type="button" id="dynNext" aria-label="Tahun berikutnya" title="Tahun berikutnya">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        </button>
+      </div>
+      <output id="dynYearLabel" for="dynSlider" aria-label="Tahun aktif">…</output>
+      <div class="period-slider">
+        <input id="dynSlider" aria-label="Pilih tahun" type="range" min="0" max="0" value="0" step="1">
+        <div id="dynTicks" aria-hidden="true"></div>
+      </div>
+      <button type="button" id="periodToggle" aria-controls="periodDetails" aria-expanded="false" aria-label="Ringkasan tahunan" title="Ringkasan tahunan">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M9 15v-4m5 4V5m5 10V9"/></svg>
+        <span>Ringkasan</span>
+        <svg class="icon period-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
+      </button>
+      <div id="periodDetails" hidden>
+        <div class="period-heading">
+          <span id="dynYearBadge"></span>
+          <select id="dynMode" aria-label="Data yang ditampilkan" disabled>
+            <option value="kelas">Kelas kesesuaian</option>
+            <option value="hujan">Curah hujan (mm/tahun)</option>
+          </select>
+        </div>
+        <div class="period-stats">
+          <div><span>Rata-rata hujan</span><b id="dynStatCH">-</b></div>
+          <div><span>S1 · Sangat sesuai</span><b id="dynStatS1">-</b><span id="dynAreaS1"></span><small id="dynDeltaS1"></small></div>
+          <div><span>S2 · Cukup sesuai</span><b id="dynStatS2">-</b><span id="dynAreaS2"></span><small id="dynDeltaS2"></small></div>
         </div>
       </div>
-      <div class="period-stats">
-        <div class="bg-sky-50 rounded px-1 py-0.5 border border-sky-100"><span class="block text-[8.5px] text-slate-500">Rata-rata hujan</span><b id="dynStatCH" class="text-sky-800">-</b></div>
-        <div><span class="block text-slate-500">S1 · Sangat sesuai</span><b id="dynStatS1">–</b><span class="block" id="dynAreaS1"></span><small class="block" id="dynDeltaS1"></small></div>
-        <div><span class="block text-slate-500">S2 · Cukup sesuai</span><b id="dynStatS2">–</b><span class="block" id="dynAreaS2"></span><small class="block" id="dynDeltaS2"></small></div>
-      </div>
+    </section>
     </div>
   </main>
+
+  <dialog id="annualDialog" class="annual-dialog" aria-labelledby="annualTitle">
+    <form id="annualForm" novalidate>
+      <header class="annual-header">
+        <h2 id="annualTitle">Tambah data tahunan</h2>
+        <button type="button" class="card-close" id="closeAnnual" aria-label="Tutup formulir">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
+        </button>
+      </header>
+      <div class="annual-body">
+        <div class="annual-fields">
+          <label class="annual-year" for="dynInYear">Tahun
+            <input id="dynInYear" type="number" min="1981" max="2100" required autofocus aria-describedby="yearError">
+          </label>
+          <fieldset class="annual-method">
+            <legend>Metode input</legend>
+            <div>
+              <label><input type="radio" name="dynMetode" value="csv" checked><span>Unggah CSV</span></label>
+              <label><input type="radio" name="dynMetode" value="manual"><span>Isi tabel</span></label>
+              <label><input type="radio" name="dynMetode" value="skenario"><span>Skenario iklim</span></label>
+            </div>
+          </fieldset>
+          <p id="yearError" class="annual-error" role="alert"></p>
+        </div>
+
+        <section id="dynBox_csv" aria-label="Unggah data curah hujan">
+          <label class="annual-upload">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+            <span id="csvName">Pilih berkas CSV</span>
+            <input id="dynCsvFile" type="file" accept=".csv,.txt" aria-label="Pilih berkas CSV" aria-describedby="csvHelp dynCsvInfo">
+          </label>
+          <div class="csv-help">
+            <p id="csvHelp">Kolom <code>kabupaten</code> dan <code>curah_hujan_mm</code></p>
+            <a href="data/dinamis/contoh_input_2024.csv" download>Unduh contoh CSV</a>
+          </div>
+          <p id="dynCsvInfo" role="status"></p>
+        </section>
+
+        <section id="dynBox_skenario" hidden>
+          <label for="dynPct">Perubahan curah hujan dari tahun <span id="scenarioYear"></span></label>
+          <output id="dynPctVal" for="dynPct">-20%</output>
+          <input id="dynPct" type="range" min="-50" max="50" step="5" value="-20">
+          <div class="scenario-scale" aria-hidden="true"><span>-50%</span><span>0%</span><span>+50%</span></div>
+        </section>
+
+        <section id="dynBox_manual" hidden>
+          <table class="annual-table" aria-label="Curah hujan per daerah dalam milimeter per tahun">
+            <thead><tr>
+              <th scope="col">Kabupaten/kota</th>
+              <th scope="col">Rata-rata (mm)<span id="dynClimInfo"></span></th>
+              <th scope="col">Hujan baru (mm)</th>
+            </tr></thead>
+            <tbody id="dynManualBody"></tbody>
+          </table>
+          <p>Perubahan hujan tiap sel mengikuti perbandingan antara nilai baru dan rata-rata daerahnya.</p>
+        </section>
+
+        <details id="annualHistory" hidden>
+          <summary>Data tambahan <span id="annualCount"></span></summary>
+          <div id="dynInputList"></div>
+          <button type="button" id="dynBtnReset">Hapus semua data tambahan</button>
+        </details>
+      </div>
+      <footer class="annual-footer">
+        <p id="annualError" class="annual-error" role="alert"></p>
+        <button type="submit" class="annual-action" id="dynBtnSubmit">Hitung dan tampilkan</button>
+      </footer>
+    </form>
+  </dialog>
 
   <!-- Application Logic -->
   <script src="app.js"></script>

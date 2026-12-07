@@ -60,6 +60,7 @@ def load_env_file(path):
 # Muat env lokal (.env / database/kopi-webgis.env) atau env VPS (/etc/kopi-webgis.env) bila tersedia
 load_env_file(os.path.join(BASE_DIR, ".env"))
 load_env_file(os.path.join(BASE_DIR, "database", "kopi-webgis.env"))
+load_env_file(os.path.join(BASE_DIR, "database", ".env"))
 load_env_file("/etc/kopi-webgis.env")
 
 PORT = int(os.environ.get("PORT", 8085))
@@ -661,13 +662,20 @@ class WebGISRequestHandler(http.server.SimpleHTTPRequestHandler):
 
 
 print(f"Menyajikan direktori: {DIRECTORY}")
-print(f"Server API aktif di http://localhost:{PORT}")
-sys.stdout.flush()
+class WebGISServer(socketserver.ThreadingTCPServer):
+    # Windows dapat membagi port antardua proses jika SO_REUSEADDR aktif.
+    allow_reuse_address = os.name != "nt"
+    daemon_threads = True
 
-socketserver.ThreadingTCPServer.allow_reuse_address = True
-socketserver.ThreadingTCPServer.daemon_threads = True
-with socketserver.ThreadingTCPServer(("", PORT), WebGISRequestHandler) as httpd:
-    print(f"WebGIS & API Point Identify + MySQL siap melayani di http://localhost:{PORT}")
+    def server_bind(self):
+        if os.name == "nt":
+            import socket
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
+with WebGISServer(("", PORT), WebGISRequestHandler) as httpd:
+    print(f"WebGIS & API siap melayani di http://127.0.0.1:{PORT}")
     sys.stdout.flush()
     try:
         httpd.serve_forever()

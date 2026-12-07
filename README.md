@@ -8,8 +8,8 @@
 | Unit analisis | Kesesuaian dihitung per sel raster. Peta acuan memakai sel 100 m, sedangkan analisis tahunan memakai 27.322 sel valid berukuran 0,01° (sekitar 1,1 km). Unit keputusan adalah kabupaten/kota. |
 | Masalah yang dijawab | Kabupaten/kota mana di Lampung yang perlu diprioritaskan untuk pengembangan kebun kopi robusta berdasarkan proporsi lahan yang sesuai pada tahun yang dipilih? |
 | Pengguna keputusan | Dinas Perkebunan dan Bappeda untuk menentukan prioritas wilayah perluasan kebun, peremajaan tanaman, dan bantuan bibit. Penyuluh, kelompok tani, dan koperasi dapat menggunakan hasilnya untuk membahas prioritas setempat. |
-| Objek digitasi | Objek utama untuk keputusan adalah wilayah administrasi kabupaten/kota. WebGIS juga menampilkan titik pos hujan, garis curah hujan, poligon zona hujan, dan poligon kelas kesesuaian. |
-| Jumlah objek digitasi | **15 fitur wilayah administrasi**. Jika yang diminta adalah seluruh fitur vektor pada lapisan yang tersedia di WebGIS, jumlahnya **1.053 fitur**. Rinciannya ada di bawah. |
+| Objek digitasi | Objek utama untuk keputusan adalah wilayah administrasi kabupaten/kota. WebGIS juga menampilkan poligon zona hujan dan poligon kelas kesesuaian. |
+| Jumlah objek digitasi | **15 fitur wilayah administrasi**. Jika yang diminta adalah seluruh fitur vektor pada lapisan yang tersedia di WebGIS, jumlahnya **878 fitur**. Rinciannya ada di bawah. |
 | Metode analisis | **Gabungan beberapa metode** — skor berbobot untuk menilai kesesuaian lahan serta analisis tren dan perubahan antarwaktu untuk membandingkan hasil tahunan. |
 | Uraian analisis singkat | Setiap sel mendapat skor dari ketinggian (35%), curah hujan (35%), dan tekstur tanah (30%). Skor gabungan menentukan kelas S1, S2, S3, atau N. DSS mengurutkan kabupaten/kota dari persentase S1 tertinggi. Penyebutnya adalah luas yang dianalisis di masing-masing daerah. |
 | Indikator dinamis dan frekuensi | **Tahunan.** Masukannya adalah curah hujan tahunan (mm/tahun). Hasil yang dibandingkan adalah luas (ha) dan persentase tiap kelas kesesuaian. Persentase S1 menentukan prioritas daerah. |
@@ -27,11 +27,9 @@ Jumlah berikut dihitung dari fitur GeoJSON yang digunakan oleh lapisan WebGIS. I
 | Lapisan | Geometri | Jumlah fitur |
 |---|---|---:|
 | Batas kabupaten/kota | Poligon dan multipoligon | 15 |
-| Pos hujan BMKG | Titik | 61 |
-| Garis curah hujan (isohyet) | Garis | 114 |
 | Zona curah hujan | Poligon | 108 |
 | Kesesuaian lahan | Poligon | 755 |
-| **Total** | | **1.053** |
+| **Total** | | **878** |
 
 Dari 755 poligon kesesuaian, **672** memiliki kelas kesesuaian dan **83** berkode *NoData* (belum dapat dinilai). Jumlah poligon menunjukkan banyaknya fitur, sedangkan peringkat DSS menggunakan **luas** wilayah dalam tiap kelas.
 

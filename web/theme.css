@@ -97,7 +97,7 @@ body.sidebar-collapsed { --sidebar-width: var(--rail-width); }
   padding: 0 16px; min-height: var(--target-min); background: var(--action-bg); color: var(--action-text);
   border-radius: var(--radius-control); font-size: 14px; font-weight: 600; text-decoration: none;
 }
-.download-map:hover, .atlas #dynBtnSubmit:hover { box-shadow: inset 0 0 0 1px var(--text); }
+.download-map:hover, .annual-action:hover { box-shadow: inset 0 0 0 1px var(--text); }
 .analysis {
   min-height: 0; min-width: 0; display: grid; grid-template-columns: var(--rail-width) minmax(0,1fr);
   position: relative; z-index: 2; background: var(--surface);
@@ -191,27 +191,22 @@ body.sidebar-collapsed { --sidebar-width: var(--rail-width); }
 .atlas #barN { background: var(--class-n); }
 .atlas #tab-meta > div { background: var(--surface-soft); border: 0; border-radius: var(--radius-panel); padding: var(--space-4); }
 .atlas #tab-meta > div:first-child { background: var(--panel-story); }
-.soil-layer, .priority-heading {
+.priority-heading {
   padding: var(--space-4); border: 1px solid var(--divider); border-radius: var(--radius-panel);
 }
-.soil-layer { margin-top: 0; background: #fbf6ed; border-color: #e4d8c7; }
-.soil-layer h3, .priority-period h3 {
+.priority-period h3, .priority-heading h3 {
   margin: 0; font: 600 17px/1.25 var(--font-display); letter-spacing: -.02em;
 }
-.soil-layer p { margin: 6px 0 0; }
-.soil-meta { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 14px 0; }
-.soil-meta dt, .base-sources dd { color: var(--text-muted); }
-.soil-meta dt { font-size: 12px; }
-.soil-meta dd, .base-sources dd { margin: 2px 0 0; }
-.soil-meta dd, .base-sources dt { font-weight: 600; }
+.base-sources dd { color: var(--text-muted); margin: 2px 0 0; }
+.base-sources dt { font-weight: 600; }
 #soilClasses, #priorityKey { padding: 0; list-style: none; }
-#soilClasses { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; }
+#soilClasses { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 8px 0 0; }
 #soilClasses li { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; }
 #soilClasses i { width: 10px; height: 10px; flex: none; border-radius: 2px; }
 .soil-control {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  min-height: var(--target-min); margin: 12px 0 -6px; padding-top: 6px;
-  border-top: 1px solid #dccfbb; font-weight: 600; cursor: pointer;
+  min-height: var(--target-min); margin-top: 4px;
+  font-weight: 600; cursor: pointer;
 }
 .soil-control input {
   appearance: none; flex: none; width: 36px; height: 22px; padding: 2px; margin: 0;
@@ -221,12 +216,43 @@ body.sidebar-collapsed { --sidebar-width: var(--rail-width); }
 .soil-control input:checked { background: var(--brand-ink); border-color: var(--brand-ink); }
 .soil-control input:checked::before { transform: translateX(14px); background: var(--brand-lime); }
 .soil-control input:disabled { opacity: .5; }
-.base-sources { margin: 16px 0 0; }
-.base-sources div { padding: 12px 0; border-bottom: 1px solid var(--divider); }
+.base-sources { margin: 0; }
+.base-sources > div:first-child { padding-top: 0; }
+.base-sources > div:last-child { padding-bottom: 0; border-bottom: 0; }
+.base-sources > div { padding: 12px 0; border-bottom: 1px solid var(--divider); }
 .base-sources dd { font-size: 13px; }
 
 .priority-heading { background: var(--panel-result); border-color: transparent; }
-.atlas .priority-heading h2 { margin-bottom: 6px; }
+.priority-heading h3 { margin-bottom: 6px; }
+.priority-purpose, #rankArea table { margin-top: 12px; }
+.rank-picker { position: relative; }
+#rankTrigger, #rankChoices button {
+  width: 100%; padding: 10px 14px; text-align: left; color: var(--text);
+  background: var(--surface); border-radius: var(--radius-control);
+}
+#rankTrigger {
+  display: flex; align-items: center; justify-content: space-between;
+  border: 1px solid var(--control-edge); font-weight: 600; min-height: var(--target-min);
+}
+#rankTrigger[aria-expanded=true] svg { transform: rotate(180deg); }
+#rankChoices {
+  position: absolute; inset: calc(100% + 6px) 0 auto; z-index: 5; padding: 5px;
+  background: var(--surface); border: 1px solid var(--divider);
+  border-radius: var(--radius-panel); box-shadow: 0 8px 20px rgb(0 0 0 / 12%);
+}
+#rankChoices button { display: block; border: 0; }
+#rankChoices button:hover { background: var(--surface-soft); }
+#rankChoices button[aria-pressed=true] { background: var(--surface-selected); }
+#rankChoices button[aria-pressed=true]::after { content: "✓"; float: right; margin-top: -2em; }
+#rankChoices small { display: block; color: var(--text-muted); font-size: 12px; padding-right: 18px; }
+#rankArea p { margin: 12px 0; }
+.card-actions { display: flex; align-items: center; gap: 8px; }
+.card-close {
+  display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
+  color: var(--text); background: rgb(255 255 255 / 50%); border: 0;
+}
+.card-close:hover, .card-close:focus-visible { background: var(--surface); }
+.card-close .icon { width: 16px; height: 16px; stroke-width: 2; }
 .priority-heading p { margin: 0; }
 #priorityKey {
   display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 68px),1fr));
@@ -288,15 +314,126 @@ body.sidebar-collapsed { --sidebar-width: var(--rail-width); }
   .soil-control input { appearance: auto; }
   .soil-control input::before { display: none; }
 }
-.atlas #tab-tren > .border-2 { background: var(--surface-soft); border: 1px solid var(--divider); border-radius: var(--radius-panel); padding: var(--space-4); }
-.atlas #dynBtnSubmit { color: var(--action-text); background: var(--action-bg); min-height: var(--target-min); border-radius: var(--radius-control); }
+.annual-action {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  color: var(--action-text); background: var(--action-bg); min-height: var(--target-min);
+  padding: var(--space-2) var(--space-4); border: 0; border-radius: var(--radius-control);
+  font: 600 14px/1.4 var(--font-body);
+}
+#openAnnual { width: 100%; font-size: 14px; }
+.atlas .annual-action:disabled { opacity: .6; cursor: progress; }
+.annual-dialog {
+  --inset: var(--space-6);
+  width: min(640px, 100% - 32px); max-width: none; max-height: none; margin: auto;
+  padding: 0; border: 0; border-radius: var(--radius-panel); box-shadow: var(--shadow-float);
+  color: var(--text); background: var(--surface); font: 400 14px/1.45 var(--font-body);
+}
+.annual-dialog::backdrop { background: rgb(0 0 0 / 40%); }
+#annualForm {
+  display: flex; flex-direction: column; max-height: min(820px, 100dvh - 48px); margin: 0;
+}
+.annual-dialog :is(h2, p, fieldset, legend) { margin: 0; border: 0; padding: 0; }
+.annual-dialog :is(button, input) { font-size: inherit; }
+.annual-header, .annual-footer {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: var(--space-3); padding: var(--space-4) var(--inset);
+}
+.annual-header { background: var(--panel-story); }
+.annual-header h2 { font: 500 clamp(22px, 3vw, 28px)/1.15 var(--font-display); letter-spacing: -.035em; }
+.annual-header .card-close { flex: none; width: var(--target-min); height: var(--target-min); }
+.annual-header .icon { width: 20px; height: 20px; }
+.annual-body {
+  display: flex; flex-direction: column; gap: var(--space-6); overflow: auto;
+  overscroll-behavior: contain; padding: var(--inset); scroll-padding: var(--space-4);
+}
+.annual-body > * { flex: none; min-width: 0; }
+.annual-fields { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: var(--space-2) var(--space-4); }
+.annual-year, .annual-method legend, #dynBox_skenario label { font-weight: 600; }
+.annual-year input { display: block; margin-top: var(--space-2); width: 100%; min-height: var(--target-min); font-weight: 400; }
+.annual-method { min-width: 0; }
+.annual-method > div {
+  display: grid; grid-template-columns: repeat(3, 1fr); margin-top: var(--space-2);
+  background: var(--surface-soft); border-radius: var(--radius-control);
+}
+.annual-method label, .annual-upload { position: relative; }
+.annual-method input, #dynCsvFile {
+  position: absolute; inset: 0; margin: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;
+}
+.annual-method span {
+  display: grid; place-items: center; text-align: center; min-height: var(--target-min);
+  height: 100%; padding: 4px; border-radius: var(--radius-control); color: var(--text-muted);
+}
+.annual-method input:checked + span { background: var(--surface-selected); color: var(--text); font-weight: 600; }
+.annual-method label:hover span { color: var(--text); }
+.annual-method input:focus-visible + span, .annual-upload:has(:focus-visible) {
+  outline: 2px solid var(--focus-light-surface); outline-offset: 3px;
+}
+.annual-upload {
+  display: flex; align-items: center; justify-content: center; gap: var(--space-2);
+  min-height: 96px; padding: var(--space-4); border: 1px dashed var(--control-edge);
+  background: var(--surface-canvas); border-radius: var(--radius-control); font-weight: 600;
+}
+.annual-upload span { overflow-wrap: anywhere; }
+.annual-upload:hover { background: var(--surface-selected); }
+.csv-help, .scenario-scale, .annual-record {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2);
+}
+.csv-help, .scenario-scale, #dynBox_manual p { font-size: 13px; color: var(--text-muted); }
+.csv-help, #dynBox_manual p, #dynCsvInfo:not(:empty) { margin-top: var(--space-2); }
+.csv-help a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.csv-help code { overflow-wrap: anywhere; }
+#dynBox_skenario:not([hidden]) { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 var(--space-2); }
+#dynPctVal { padding: 4px var(--space-2); background: var(--panel-result); border-radius: var(--radius-control); font-weight: 600; }
+#dynPct, .scenario-scale { grid-column: 1 / -1; }
+#dynPct { width: 100%; margin: 0; min-height: var(--target-min); cursor: pointer; }
+.annual-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; text-align: right; }
+.annual-table :is(th, td) { padding: 5px var(--space-2); border-bottom: 1px solid var(--divider); }
+.annual-table tr > :first-child { text-align: left; }
+.annual-table thead { position: sticky; top: 0; background: var(--surface-soft); font-size: 13px; }
+.annual-table thead th { padding-block: var(--space-2); }
+.annual-table tbody th { font-weight: 400; }
+.annual-table tbody td:nth-child(2), #dynClimInfo { color: var(--text-muted); }
+#dynClimInfo { display: block; font-weight: 400; }
+.annual-table input { width: 100%; max-width: 8rem; min-height: var(--target-min); text-align: right; }
+#annualHistory { border-top: 1px solid var(--divider); }
+#annualHistory summary { padding: var(--space-3) 0; font-weight: 600; }
+.annual-record { border-top: 1px solid var(--divider); padding: 4px 0; }
+.annual-record span { flex: 1 1 10rem; overflow-wrap: anywhere; }
+#annualHistory button {
+  background: transparent; color: var(--text); border: 0; border-radius: var(--radius-control);
+  min-height: var(--target-min); padding: 0 var(--space-2); font-weight: 600;
+}
+#annualHistory button:hover { background: var(--surface-soft); }
+#annualHistory :is([data-del], #dynBtnReset), .annual-error, #dynCsvInfo[data-error] { color: var(--error); }
+.annual-footer { border-top: 1px solid var(--divider); flex-wrap: wrap; justify-content: flex-end; }
+.annual-error { grid-column: 1 / -1; flex-basis: 100%; }
+.annual-error:empty, #dynCsvInfo:empty { display: none; }
+@media (max-width: 639px) {
+  .annual-dialog { --inset: var(--space-4); width: 100%; margin: auto 0 0; border-radius: var(--radius-panel) var(--radius-panel) 0 0; }
+  #annualForm { max-height: calc(100dvh - var(--space-4)); }
+  .annual-header { padding-block: var(--space-2); }
+  .annual-fields { grid-template-columns: minmax(0, 1fr); }
+  .annual-year { display: flex; align-items: center; justify-content: space-between; }
+  .annual-year input { width: 7rem; margin: 0; }
+  #yearError { grid-row: 2; }
+  .annual-body { gap: var(--space-4); }
+  .annual-method span, .annual-table { font-size: 13px; }
+  .annual-table { table-layout: fixed; }
+  .annual-table :is(th, td) { padding-inline: 4px; overflow-wrap: anywhere; }
+  .annual-table th:last-child { width: 32%; }
+  .annual-dialog input[type=number] { font-size: 16px; }
+  .annual-footer { gap: var(--space-2); padding-block: var(--space-3) max(var(--space-3), env(safe-area-inset-bottom)); }
+  #dynBtnSubmit { width: 100%; }
+}
+@media (max-height: 440px) {
+  #annualForm { overflow-y: auto; }
+  .annual-body { overflow: visible; }
+}
 .atlas #pointIdentifyCard { background: var(--brand-sky); padding: var(--space-4); }
 .atlas #districtDetailCard { background: var(--panel-result); padding: var(--space-4); }
-.atlas #tab-tren a, .atlas #dynCsvInfo { color: var(--text); }
-.atlas #dynCsvFile::file-selector-button { background: var(--surface-selected); color: var(--text); padding: 8px 12px; border: 0; border-radius: var(--radius-control); }
 .atlas #dynYearBadge { padding: 4px 8px; border-radius: 9999px; color: var(--text); background: var(--brand-sky); }
 .atlas #dynYearBadge[data-source="input"] { background: var(--panel-story); }
-.workspace { container-type: inline-size; display: grid; grid-template-rows: minmax(0,1fr) auto; min-width: 0; min-height: 0; }
+.workspace { container-type: inline-size; display: grid; grid-template-rows: minmax(0,1fr); min-width: 0; min-height: 0; }
 .map-stage { position: relative; isolation: isolate; min-height: 0; background: var(--surface-canvas); }
 .map-preview:not([hidden]) { position: absolute; inset: 0; margin: 0; display: grid; grid-template-rows: minmax(0,1fr) auto; padding: var(--space-4); gap: var(--space-2); }
 .map-preview img { width: 100%; height: 100%; object-fit: contain; }
@@ -327,39 +464,93 @@ body.sidebar-collapsed { --sidebar-width: var(--rail-width); }
 .legend-symbol { flex: none; width: 12px; height: 12px; background: currentColor; border-radius: 2px; }
 .legend-point { border-radius: 50%; border: 1px solid white; }
 .legend-line { width: 19px; height: 0; background: none; border-top: 2px dashed currentColor; border-radius: 0; }
-.atlas .period-panel {
-  display: grid; grid-template-columns: minmax(245px, .95fr) minmax(310px, 1.1fr);
-  align-items: center; gap: 6px 20px; padding: 16px 20px; border-top: 1px solid var(--divider);
-  font-size: 13px; background: var(--surface);
+.period-panel {
+  position: absolute; z-index: 2; bottom: 32px; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: var(--space-3); padding: 5px 8px;
+  width: min(620px, 100% - 32px); background: var(--surface);
+  border: 1px solid var(--divider); border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-float); font-size: 13px; font-variant-numeric: tabular-nums;
 }
-.period-heading, .period-year, .period-controls { display: flex; align-items: center; gap: 8px; }
-.period-heading { justify-content: space-between; flex-wrap: wrap; }
-.period-year { flex-wrap: wrap; }
-.period-year > span:first-child { color: var(--text-muted); }
-.atlas #dynYearLabel { font: 500 23px/1 var(--font-display); letter-spacing: -.035em; }
-.period-controls { grid-column: 1; }
-.period-slider { flex: 1; min-width: 0; }
-.period-slider input { display: block; width: 100%; }
-#dynTicks { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 2px; font-size: 11px; color: var(--text-muted); }
-.period-stats {
-  grid-column: 2; grid-row: 1 / 3; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px;
+.period-controls, .period-panel button { display: flex; align-items: center; }
+.period-panel button {
+  position: relative; flex: none; justify-content: center; padding: 0; gap: 6px;
+  height: var(--target-min); min-width: var(--target-min); border: 0;
+  border-radius: var(--radius-control); background: transparent; color: var(--text); font-weight: 600;
 }
-.period-stats > div { padding: 10px; border: 0; border-radius: var(--radius-control); background: var(--surface-soft); }
+.period-panel button:hover:not(:disabled), #periodToggle[aria-expanded=true] { background: var(--surface-soft); }
+.period-panel button:disabled { color: var(--control-edge); opacity: .45; cursor: default; }
+.period-panel .icon { width: 18px; height: 18px; stroke-width: 2; }
+#dynPlay::before {
+  content: ""; position: absolute; inset: 4px; border-radius: 50%; background: var(--action-bg);
+}
+#dynPlay .icon { position: relative; fill: var(--action-text); stroke: none; }
+#dynPlay[aria-pressed=false] .pause-icon, #dynPlay[aria-pressed=true] .play-icon { display: none; }
+#dynYearLabel {
+  font: 500 20px/1 var(--font-display); letter-spacing: -.035em; font-variant-numeric: tabular-nums;
+  border-left: 1px solid var(--divider); padding-left: var(--space-3);
+}
+.period-slider { position: relative; flex: 1; min-width: 0; margin-inline: 6px; }
+#dynSlider {
+  appearance: none; display: block; width: 100%; height: var(--target-min); margin: 0; padding: 0 0 14px;
+  cursor: pointer; background: transparent; border: none; border-radius: var(--radius-control);
+  --track: linear-gradient(to right, var(--text) var(--progress-year), var(--divider) var(--progress-year));
+}
+#dynSlider::-webkit-slider-runnable-track { height: 3px; background: var(--track); border-radius: 3px; }
+#dynSlider::-moz-range-track { height: 3px; background: var(--track); border-radius: 3px; }
+#dynSlider::-webkit-slider-thumb {
+  appearance: none; width: 14px; height: 14px; margin-top: -5.5px;
+  background: var(--surface); border: 3px solid var(--text); border-radius: 50%;
+}
+#dynSlider::-moz-range-thumb {
+  box-sizing: border-box; width: 14px; height: 14px;
+  background: var(--surface); border: 3px solid var(--text); border-radius: 50%;
+}
+#dynTicks {
+  position: absolute; inset: auto 0 3px; display: flex; justify-content: space-between; pointer-events: none;
+  font-size: 11px; line-height: 1.2; color: var(--text-muted);
+}
+#dynTicks .current { color: var(--text); font-weight: 700; }
+#periodToggle { padding: 0 var(--space-2); font-size: 13px; }
+#periodToggle .period-chevron { width: 14px; height: 14px; }
+#periodToggle[aria-expanded=true] .period-chevron { transform: rotate(180deg); }
+#periodDetails {
+  position: absolute; inset: auto 0 calc(100% + 8px); background: var(--surface);
+  border: 1px solid var(--divider); border-radius: var(--radius-panel); box-shadow: var(--shadow-float);
+  padding: var(--space-3); max-height: min(45dvh, 340px); overflow: auto; overscroll-behavior: contain;
+}
+.period-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+#dynMode { min-width: 0; max-width: 100%; font-size: 13px; }
+.period-stats { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
+.period-stats > div { padding: 10px; border-radius: var(--radius-control); background: var(--surface-soft); }
 .period-stats > div:first-child { background: var(--brand-sky); }
 .period-stats > div:nth-child(2) { background: var(--panel-result); }
 .period-stats :is(span,small,b) { display: block; }
 .period-stats span, .period-stats small { font-size: 12px; line-height: 1.4; color: var(--text-muted); }
-.period-stats b { margin: 3px 0; color: var(--text); font: 500 clamp(16px,1.4vw,22px)/1.15 var(--font-display); font-variant-numeric: tabular-nums; }
-.atlas .period-panel button {
-  flex: none; min-width: var(--target-min); height: var(--target-min); border: 0;
-  background: var(--surface-soft); color: var(--text); border-radius: var(--radius-control); font-size: 16px;
-}
-.atlas #dynPlay { background: var(--action-bg); color: var(--action-text); }
+.period-stats b { margin: 3px 0; font: 500 18px/1.15 var(--font-display); }
 .atlas #dynToast { background: var(--brand-ink); color: var(--text-inverse); }
 .atlas input[type=range] { accent-color: var(--text); }
-@container (max-width: 720px) {
-  .atlas .period-panel { grid-template-columns: minmax(0,1fr); padding: 12px 16px; gap: 8px; }
-  .period-stats { grid-column: 1 / -1; grid-row: auto; }
+@container (max-width: 1370px) {
+  .map-legend { bottom: 100px; max-height: min(36%, 250px); }
+}
+@container (max-width: 600px) {
+  .period-panel { width: calc(100% - 20px); gap: 6px; padding-inline: 4px; }
+  #periodToggle span, #periodToggle .period-chevron { display: none; }
+  #dynYearLabel { font-size: 18px; padding-left: 8px; }
+  #dynTicks span:not(:first-child):not(:last-child) { display: none; }
+  .period-stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .period-stats > div:first-child { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; }
+  .period-stats > div { padding: 8px; }
+}
+@container (max-width: 400px) {
+  .period-panel { bottom: 42px; gap: 4px; }
+  .map-legend { bottom: 106px; }
+  #dynYearLabel { padding-left: 0; border-left: none; font-size: 16px; }
+  .period-slider { margin-inline: 2px; }
+  #dynTicks { font-size: 10px; }
+}
+@media (forced-colors: active) {
+  #dynSlider { appearance: auto; }
+  #dynPlay .icon { fill: ButtonText; }
 }
 @media (min-width: 761px) and (max-height: 560px) {
   .analysis-tools { overflow-y: auto; scrollbar-width: thin; }
@@ -388,7 +579,7 @@ body.sidebar-collapsed { --sidebar-width: var(--rail-width); }
   .overview dd { font-size: 16px; }
   .download-map { padding: 0 10px; font-size: 12px; }
   .download-map .icon { width: 16px; height: 16px; }
-  .workspace { flex: 1; grid-template-rows: minmax(clamp(300px, 46svh, 600px),1fr) auto; }
+  .workspace { flex: 1; grid-template-rows: minmax(clamp(360px, 54svh, 680px),1fr); }
   .analysis {
     position: fixed; inset: auto 0 0; display: flex; flex-direction: column; z-index: 5;
     max-height: 78dvh; padding-bottom: env(safe-area-inset-bottom); border-top: 1px solid var(--divider);
@@ -420,7 +611,6 @@ body.sidebar-collapsed { --sidebar-width: var(--rail-width); }
   .overview div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 6px; border: 0; padding: 0; }
   .overview dd { margin: 0; font-size: 14px; }
   .overview dt { font-size: 11px; }
-  .period-stats > div { padding: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .atlas *, .atlas *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }

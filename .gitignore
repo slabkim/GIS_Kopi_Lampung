@@ -30,4 +30,5 @@ desktop.ini
 # Local design reference and source images
 /[Dd]esign.md
 /DesignGuide/
-database/kopi-webgis.env
+database/.env
+database/README_MYSQL.md
